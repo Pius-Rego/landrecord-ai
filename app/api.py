@@ -20,8 +20,9 @@ from . import audit
 from .config import settings
 from .db import AuditLog, Correction, Document, Field, Issue, LearnedValue, User, get_db
 from .integration import notify_approved, record_payload
+from .pipeline.areas import SQM, area_to_sqm
 from .pipeline.runner import process_document
-from .pipeline.schema import field_def, load_schema
+from .pipeline.schema import field_def, load_schema, load_rules
 from .pipeline.validate import validate
 from .security import ROLES, create_token, current_user, hash_password, require_roles, verify_password
 
@@ -243,6 +244,51 @@ def document_history(doc_id: int, user: User = Depends(current_user), db: Sessio
             {"id": e.id, "ts": e.ts, "actor": e.actor, "action": e.action, "detail": e.detail}
             for e in events
         ],
+    }
+
+
+@router.get("/documents/{doc_id}/digital")
+def digital_record(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Return an interactive digital land-record certificate payload with area conversions and provenance."""
+    d = get_doc(db, doc_id)
+    detail = doc_dict(d, detail=True)
+    fmap = {f["key"]: f for f in detail["fields"]}
+    rules = load_rules(d.state or settings.default_state)
+    area_val = (fmap.get("plot_area") or {}).get("value", "")
+    sqm = area_to_sqm(area_val, rules.get("area_style", "metric")) if area_val else None
+    area_conversions = None
+    if sqm is not None and sqm > 0:
+        acres_total = sqm / SQM["acre"]
+        whole_acres = int(acres_total)
+        rem_guntas = round((acres_total - whole_acres) * 40, 2)
+        area_conversions = {
+            "sqm": round(sqm, 2),
+            "sqft": round(sqm / SQM["sqft"], 2),
+            "hectares": round(sqm / SQM["hectare"], 4),
+            "acres": round(acres_total, 4),
+            "acres_guntas": f"{whole_acres} acres {rem_guntas:g} guntas",
+            "cents": round(sqm / SQM["cent"], 2),
+            "kanal": round(sqm / SQM["kanal"], 2),
+        }
+    approval_ev = (db.query(AuditLog)
+                   .filter(AuditLog.entity == "document", AuditLog.entity_id == doc_id, AuditLog.action == "approved")
+                   .order_by(AuditLog.id.desc())
+                   .first())
+    latest_ev = (db.query(AuditLog)
+                 .filter(AuditLog.entity == "document", AuditLog.entity_id == doc_id)
+                 .order_by(AuditLog.id.desc())
+                 .first())
+    corr_count = db.query(func.count(Correction.id)).filter(Correction.document_id == doc_id).scalar() or 0
+    return {
+        **detail,
+        "sha256": d.sha256,
+        "area_conversions": area_conversions,
+        "verification": {
+            "approved_by": approval_ev.actor if approval_ev else None,
+            "approved_at": approval_ev.ts if approval_ev else None,
+            "correction_count": corr_count,
+            "audit_hash": latest_ev.hash[:16] if latest_ev else None,
+        },
     }
 
 

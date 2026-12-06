@@ -70,6 +70,12 @@ def test_full_workflow(client, tmp_path):
     assert r.status_code == 200 and r.json()["status"] == "approved"
     assert client.put(f"/api/documents/{doc_id}/fields", headers=ver, json={"fields": {"village": "x"}}).status_code == 409
 
+    # interactive digital record payload (area conversions + verification provenance)
+    dig = client.get(f"/api/documents/{doc_id}/digital", headers=op).json()
+    assert dig["sha256"] and dig["area_conversions"]["sqm"] > 0
+    assert dig["verification"]["approved_by"] == "verifier"
+    assert dig["verification"]["correction_count"] >= 1
+
     # export CSV and JSON
     csv_res = client.get("/api/documents/export?format=csv&status=approved", headers=op)
     assert csv_res.status_code == 200 and "Ramesh M Gowda" in csv_res.text

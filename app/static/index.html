@@ -19,6 +19,13 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
   <div id="root"></div>
@@ -238,7 +245,7 @@
       );
     }
 
-    function DocumentsView({ apiFetch, apiJson, can, onOpenReview }) {
+    function DocumentsView({ apiFetch, apiJson, can, onOpenReview, onOpenDigital }) {
       const [docs, setDocs] = useState([]);
       const [status, setStatus] = useState('');
       const [q, setQ] = useState('');
@@ -388,7 +395,8 @@
                     <th className="py-2 pr-3">Status</th>
                     <th className="py-2 pr-3">OCR</th>
                     <th className="py-2 pr-3">Time</th>
-                    <th className="py-2">To check</th>
+                    <th className="py-2 pr-3">To check</th>
+                    <th className="py-2 text-right">Digital</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -409,11 +417,18 @@
                         </td>
                         <td className="py-2.5 pr-3 tabular-nums">{pct(d.ocr_confidence)}</td>
                         <td className="py-2.5 pr-3 tabular-nums text-xs text-slate-500">{fmtMs(d.processing_ms)}</td>
-                        <td className="py-2.5 text-xs text-slate-600">{d.uncertain_fields} fields, {d.issue_count} issues</td>
+                        <td className="py-2.5 pr-3 text-xs text-slate-600">{d.uncertain_fields} fields, {d.issue_count} issues</td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onOpenDigital(d.id); }}
+                            className="bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-medium px-2.5 py-1 rounded-md transition">
+                            Digital RTC
+                          </button>
+                        </td>
                       </tr>
                     ))
                   ) : (
-                    <tr><td colSpan="9" className="py-6 text-center text-slate-400">No documents match. Upload a scan to get started.</td></tr>
+                    <tr><td colSpan="10" className="py-6 text-center text-slate-400">No documents match. Upload a scan to get started.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -423,7 +438,7 @@
       );
     }
 
-    function ReviewView({ docId, apiFetch, apiJson, can, onBack }) {
+    function ReviewView({ docId, apiFetch, apiJson, can, onBack, onOpenDigital }) {
       const [doc, setDoc] = useState(null);
       const [history, setHistory] = useState({ corrections: [], events: [] });
       const [values, setValues] = useState({});
@@ -504,9 +519,14 @@
 
       return (
         <div className="space-y-4">
-          <button onClick={onBack} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
-            ← Back to documents
-          </button>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <button onClick={onBack} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
+              ← Back to documents
+            </button>
+            <button onClick={() => onOpenDigital(docId)} className="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-1.5 rounded-lg shadow-sm transition">
+              Open Interactive Digital Record →
+            </button>
+          </div>
 
           <div className="grid lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -644,6 +664,368 @@
       );
     }
 
+    const DIGITAL_SECTIONS = [
+      { title: 'Location Hierarchy', keys: ['district', 'tehsil', 'village'] },
+      { title: 'Parcel & Survey Identity', keys: ['survey_number', 'khata_number', 'khasra_number', 'land_classification'] },
+      { title: 'Ownership & Tenure', keys: ['owner_name', 'ownership_type'] },
+      { title: 'Registration & Mutation Record', keys: ['registration_number', 'registration_date', 'mutation_number', 'mutation_date'] },
+    ];
+
+    const AREA_UNITS = [
+      ['acres_guntas', 'Acres & Guntas'],
+      ['sqm', 'Sq. Metres'],
+      ['sqft', 'Sq. Feet'],
+      ['hectares', 'Hectares'],
+      ['cents', 'Cents'],
+      ['kanal', 'Kanal'],
+    ];
+
+    function DigitalRecordView({ docId, apiFetch, apiJson, can, onBack, onOpenReview }) {
+      const [doc, setDoc] = useState(null);
+      const [schema, setSchema] = useState([]);
+      const [selectedKey, setSelectedKey] = useState(null);
+      const [editingKey, setEditingKey] = useState(null);
+      const [editDraft, setEditDraft] = useState('');
+      const [areaUnit, setAreaUnit] = useState('acres_guntas');
+      const [filter, setFilter] = useState('');
+      const [showScan, setShowScan] = useState(true);
+      const [imgUrl, setImgUrl] = useState('');
+      const [activeBox, setActiveBox] = useState(null);
+      const [copied, setCopied] = useState('');
+      const [err, setErr] = useState('');
+      const [saving, setSaving] = useState(false);
+      const imgRef = useRef(null);
+      const wrapRef = useRef(null);
+
+      const load = useCallback(async () => {
+        const [d, sc] = await Promise.all([apiJson(`/documents/${docId}/digital`), apiJson('/schema')]);
+        setDoc(d);
+        setSchema(sc);
+        try {
+          const blob = await (await apiFetch(`/documents/${docId}/preview`)).blob();
+          setImgUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return URL.createObjectURL(blob); });
+        } catch {}
+      }, [apiFetch, apiJson, docId]);
+
+      useEffect(() => {
+        load().catch((e) => setErr(e.message));
+      }, [load]);
+
+      const fieldMap = {};
+      (doc?.fields || []).forEach((f) => { fieldMap[f.key] = f; });
+      const schemaMap = {};
+      schema.forEach((s) => { schemaMap[s.key] = s; });
+
+      const selectField = (key) => {
+        setSelectedKey(key);
+        const f = fieldMap[key];
+        const im = imgRef.current;
+        if (!f || !f.bbox || !im || !im.naturalWidth) {
+          setActiveBox(null);
+          return;
+        }
+        const scale = im.clientWidth / im.naturalWidth;
+        const [x, y, w, h] = f.bbox;
+        setActiveBox({ left: x * scale - 3, top: y * scale - 3, width: w * scale + 6, height: h * scale + 6 });
+        if (wrapRef.current) {
+          wrapRef.current.scrollTo({ top: Math.max(0, y * scale - 120), behavior: 'smooth' });
+        }
+      };
+
+      const copyText = (label, text) => {
+        if (!text) return;
+        navigator.clipboard?.writeText(String(text));
+        setCopied(label);
+        setTimeout(() => setCopied(''), 1800);
+      };
+
+      const downloadJson = () => {
+        const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `digital_land_record_${doc.id}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const canEdit = can('admin', 'verifier') && doc && doc.status !== 'approved';
+
+      const saveInline = async (key) => {
+        setSaving(true);
+        setErr('');
+        try {
+          await apiJson(`/documents/${docId}/fields`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: { [key]: editDraft } }),
+          });
+          setEditingKey(null);
+          await load();
+        } catch (e) {
+          setErr(e.message);
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      if (!doc) return <p className="text-slate-500 text-sm">Loading digital land record…</p>;
+
+      const selectedField = selectedKey ? fieldMap[selectedKey] : null;
+      const selectedIssues = selectedKey ? (doc.issues || []).filter((i) => i.field === selectedKey) : [];
+      const qLow = filter.trim().toLowerCase();
+      const recordCode = `LR-${String(doc.id).padStart(5, '0')}`;
+      const conv = doc.area_conversions;
+      const formattedArea = conv
+        ? areaUnit === 'acres_guntas'
+          ? conv.acres_guntas
+          : `${conv[areaUnit]?.toLocaleString()} ${AREA_UNITS.find(([k]) => k === areaUnit)?.[1] || ''}`
+        : null;
+
+      return (
+        <div className="space-y-4">
+          <div className="no-print flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <button onClick={onBack} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
+                ← Documents
+              </button>
+              <button onClick={() => onOpenReview(docId)} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
+                Switch to Review & Verify
+              </button>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Highlight field in record…"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs w-48" />
+              <button onClick={() => setShowScan((s) => !s)} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">
+                {showScan ? 'Hide source scan' : 'Show source scan'}
+              </button>
+              <button onClick={downloadJson} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">
+                Download JSON
+              </button>
+              <button onClick={() => window.print()} className="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-sm">
+                Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+          {copied && <div className="no-print text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">Copied {copied} to clipboard.</div>}
+          {err && <div className="no-print text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">{err}</div>}
+
+          <div className={`grid gap-5 items-start ${showScan ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+            <div className={`${showScan ? 'lg:col-span-7' : 'max-w-4xl mx-auto w-full'} bg-white border-2 border-slate-300 rounded-xl shadow-sm overflow-hidden`}>
+              <div className="bg-gradient-to-r from-brand-800 to-brand-600 text-white px-6 py-5">
+                <div className="flex items-start justify-between gap-4 flex-wrap">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest text-teal-100 font-semibold">
+                      {(doc.state || 'Karnataka').toUpperCase()} · DIGITAL LAND RECORD (RTC / EXTRACT)
+                    </div>
+                    <h2 className="text-2xl font-serif font-bold mt-1">
+                      {fieldMap.owner_name?.value || 'Unverified Land Record'}
+                    </h2>
+                    <p className="text-xs text-teal-100 mt-1">
+                      Survey No. <span className="font-mono font-semibold text-white">{fieldMap.survey_number?.value || '–'}</span>
+                      {' · '}Village <span className="font-semibold text-white">{fieldMap.village?.value || '–'}</span>
+                      {' · '}District <span className="font-semibold text-white">{fieldMap.district?.value || doc.district || '–'}</span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="inline-block bg-white/15 backdrop-blur px-3 py-1 rounded-md font-mono text-xs font-semibold">
+                      {recordCode}
+                    </div>
+                    <div className="mt-2">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                        doc.status === 'approved' ? 'bg-emerald-400 text-emerald-950' : 'bg-amber-300 text-amber-950'
+                      }`}>
+                        {doc.status === 'approved' ? '✓ DIGITALLY VERIFIED' : `DRAFT · ${doc.status.replace('_', ' ').toUpperCase()}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 space-y-6">
+                <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-brand-800">Land Extent & Interactive Unit Converter</div>
+                      <div className="text-lg font-serif font-semibold text-slate-900 mt-0.5 cursor-pointer hover:text-brand-700"
+                        onClick={() => selectField('plot_area')}>
+                        {fieldMap.plot_area?.value || 'Not extracted yet'}
+                        {formattedArea && <span className="text-sm font-sans font-normal text-brand-700 ml-2">({formattedArea})</span>}
+                      </div>
+                    </div>
+                    {canEdit && editingKey !== 'plot_area' && (
+                      <button onClick={() => { setEditingKey('plot_area'); setEditDraft(fieldMap.plot_area?.value || ''); }}
+                        className="no-print text-xs text-brand-700 hover:underline font-medium">
+                        Edit extent
+                      </button>
+                    )}
+                  </div>
+                  {editingKey === 'plot_area' && (
+                    <div className="no-print flex gap-2">
+                      <input value={editDraft} onChange={(e) => setEditDraft(e.target.value)} placeholder="e.g. 2 acres 10 guntas"
+                        className="flex-1 rounded-md border border-brand-600 bg-white px-2.5 py-1 text-sm" />
+                      <button disabled={saving} onClick={() => saveInline('plot_area')} className="bg-brand-600 text-white text-xs font-semibold px-3 py-1 rounded-md">Save</button>
+                      <button onClick={() => setEditingKey(null)} className="border border-slate-300 bg-white text-xs px-3 py-1 rounded-md">Cancel</button>
+                    </div>
+                  )}
+                  {conv && (
+                    <div className="no-print flex flex-wrap gap-1.5">
+                      {AREA_UNITS.map(([k, label]) => (
+                        <button key={k} onClick={() => setAreaUnit(k)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${
+                            areaUnit === k ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-brand-600'
+                          }`}>
+                          {label}: <span className="tabular-nums font-semibold">{k === 'acres_guntas' ? conv[k] : conv[k]?.toLocaleString()}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {DIGITAL_SECTIONS.map((sec) => (
+                  <div key={sec.title}>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 mb-3">
+                      {sec.title}
+                    </h3>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      {sec.keys.map((key) => {
+                        const f = fieldMap[key];
+                        const title = f?.title || schemaMap[key]?.title || key;
+                        const val = f?.value || '';
+                        const isMatch = qLow && (title.toLowerCase().includes(qLow) || val.toLowerCase().includes(qLow));
+                        const isSelected = selectedKey === key;
+                        const isEditing = editingKey === key;
+                        return (
+                          <div key={key} onClick={() => selectField(key)}
+                            className={`rounded-lg border p-3 cursor-pointer transition ${
+                              isSelected ? 'border-brand-600 ring-2 ring-brand-100 bg-brand-50/30'
+                              : isMatch ? 'border-amber-400 bg-amber-50'
+                              : 'border-slate-200 hover:border-slate-300 bg-slate-50/50'
+                            }`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">{title}</span>
+                              <div className="no-print flex items-center gap-1.5">
+                                {f && (
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                                    f.corrected ? 'bg-emerald-100 text-emerald-800'
+                                    : f.uncertain ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-slate-200 text-slate-700'
+                                  }`}>
+                                    {f.corrected ? 'verified edit' : `${pct(f.confidence)}`}
+                                  </span>
+                                )}
+                                {val && (
+                                  <button onClick={(e) => { e.stopPropagation(); copyText(title, val); }}
+                                    title="Copy value" className="text-[11px] text-slate-400 hover:text-brand-700">
+                                    Copy
+                                  </button>
+                                )}
+                                {canEdit && !isEditing && (
+                                  <button onClick={(e) => { e.stopPropagation(); setEditingKey(key); setEditDraft(val); }}
+                                    title="Edit inline" className="text-[11px] text-brand-600 hover:underline">
+                                    Edit
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            {isEditing ? (
+                              <div className="no-print flex gap-1.5 mt-1.5" onClick={(e) => e.stopPropagation()}>
+                                <input value={editDraft} onChange={(e) => setEditDraft(e.target.value)} autoFocus
+                                  onKeyDown={(e) => e.key === 'Enter' && saveInline(key)}
+                                  className="flex-1 rounded border border-brand-600 bg-white px-2 py-1 text-sm" />
+                                <button disabled={saving} onClick={() => saveInline(key)} className="bg-brand-600 text-white text-xs px-2.5 py-1 rounded">Save</button>
+                                <button onClick={() => setEditingKey(null)} className="border border-slate-300 bg-white text-xs px-2 py-1 rounded">✕</button>
+                              </div>
+                            ) : (
+                              <div className={`text-sm font-medium mt-1 ${val ? 'text-slate-900' : 'text-slate-400 italic'}`}>
+                                {val || 'Not recorded'}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+
+                <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-3">
+                  <div className="space-y-1">
+                    <div><span className="font-semibold text-slate-700">Source File:</span> {doc.filename} ({doc.pages} page)</div>
+                    <div>
+                      <span className="font-semibold text-slate-700">Document SHA-256:</span>{' '}
+                      <code className="text-[11px] cursor-pointer hover:text-brand-700" onClick={() => copyText('SHA-256', doc.sha256)}>
+                        {(doc.sha256 || '').slice(0, 24)}…
+                      </code>
+                    </div>
+                  </div>
+                  <div className="space-y-1 text-right">
+                    <div>
+                      <span className="font-semibold text-slate-700">Audit Chain Hash:</span>{' '}
+                      <code className="text-[11px]">{doc.verification?.audit_hash || '–'}</code>
+                    </div>
+                    <div>
+                      {doc.verification?.approved_by
+                        ? <span className="text-emerald-700 font-medium">Approved by {doc.verification.approved_by} ({(doc.verification.approved_at || '').slice(0, 10)})</span>
+                        : <span>{doc.verification?.correction_count || 0} reviewer edit(s) · Pending final approval</span>}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {showScan && (
+              <div className="no-print lg:col-span-5 space-y-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Source Scan Inspector</h3>
+                    <span className="text-[11px] text-slate-400">Click any field on the certificate</span>
+                  </div>
+                  <div ref={wrapRef} className="relative overflow-auto max-h-[60vh] border border-slate-200 rounded-lg bg-white">
+                    {imgUrl ? (
+                      <img ref={imgRef} src={imgUrl} alt={`Source scan ${doc.filename}`} className="block w-full" />
+                    ) : (
+                      <div className="p-8 text-center text-slate-400 text-xs">Preview unavailable</div>
+                    )}
+                    {activeBox && (
+                      <div className="absolute border-2 border-brand-600 bg-brand-600/20 pointer-events-none rounded-sm"
+                        style={{ left: activeBox.left, top: activeBox.top, width: activeBox.width, height: activeBox.height }} />
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Field Provenance</h3>
+                  {selectedKey ? (
+                    <div className="text-xs space-y-1.5">
+                      <div className="font-semibold text-slate-800">{selectedField?.title || schemaMap[selectedKey]?.title || selectedKey}</div>
+                      {selectedField ? (
+                        <>
+                          <div><span className="text-slate-500">Current value:</span> <span className="font-medium text-slate-900">{selectedField.value}</span></div>
+                          <div><span className="text-slate-500">Original OCR:</span> <span className="font-mono text-slate-700">{selectedField.original_value || '(none)'}</span></div>
+                          <div><span className="text-slate-500">Confidence:</span> {pct(selectedField.confidence)} · <span className="text-slate-500">Source:</span> {selectedField.source}</div>
+                          {selectedField.bbox && <div className="text-slate-400">Highlighted on source scan above.</div>}
+                        </>
+                      ) : (
+                        <div className="text-slate-500">This field was not extracted from the scan. Click Edit on the card to enter it manually.</div>
+                      )}
+                      {selectedIssues.map((i, idx) => (
+                        <div key={idx} className={`px-2.5 py-1.5 rounded border-l-4 bg-slate-50 ${i.severity === 'error' ? 'border-rose-500 text-rose-700' : 'border-amber-500 text-amber-700'}`}>
+                          {i.message}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400">Select any field on the digital certificate to inspect its original OCR reading, confidence score, and exact bounding box on the source scan.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     function AuditView({ apiJson }) {
       const [rows, setRows] = useState([]);
       const [verifyRes, setVerifyRes] = useState(null);
@@ -736,11 +1118,11 @@
 
       return (
         <div className="min-h-screen flex flex-col">
-          <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center gap-5 flex-wrap">
+          <header className="no-print bg-white border-b border-slate-200 px-6 py-3 flex items-center gap-5 flex-wrap">
             <h1 className="text-xl font-serif font-semibold text-slate-900">LandRecord AI</h1>
             <nav className="flex gap-1 flex-1">
               {tabs.map(([k, label]) => {
-                const active = (view === 'review' ? 'docs' : view) === k;
+                const active = (['review', 'digital'].includes(view) ? 'docs' : view) === k;
                 return (
                   <button key={k} onClick={() => setView(k)}
                     className={`px-3 py-1.5 rounded-lg text-sm transition ${active ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-500 hover:text-slate-900'}`}>
@@ -761,11 +1143,18 @@
             {view === 'dash' && <DashboardView apiJson={apiJson} />}
             {view === 'docs' && (
               <DocumentsView apiFetch={apiFetch} apiJson={apiJson} can={can}
-                onOpenReview={(id) => { setReviewId(id); setView('review'); }} />
+                onOpenReview={(id) => { setReviewId(id); setView('review'); }}
+                onOpenDigital={(id) => { setReviewId(id); setView('digital'); }} />
             )}
             {view === 'review' && reviewId != null && (
               <ReviewView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can}
-                onBack={() => setView('docs')} />
+                onBack={() => setView('docs')}
+                onOpenDigital={(id) => { setReviewId(id); setView('digital'); }} />
+            )}
+            {view === 'digital' && reviewId != null && (
+              <DigitalRecordView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can}
+                onBack={() => setView('docs')}
+                onOpenReview={(id) => { setReviewId(id); setView('review'); }} />
             )}
             {view === 'audit' && <AuditView apiJson={apiJson} />}
           </main>
