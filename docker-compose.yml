@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    env_file: [.env]
+    environment:
+      OCR_LANGS: eng+kan+hin+tam+tel
+    volumes: ["./data:/srv/data"]
+
+  # Start with PostgreSQL: docker compose --profile postgres up --build
+  # and set DATABASE_URL=postgresql+psycopg://landrecord:landrecord@db:5432/landrecord in .env
+  db:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: landrecord
+      POSTGRES_PASSWORD: landrecord
+      POSTGRES_DB: landrecord
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+
+volumes:
+  pgdata:

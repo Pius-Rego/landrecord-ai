@@ -1,0 +1,7 @@
+# Validation rules. Copy to <state>.yaml (e.g. karnataka.yaml) to override per state.
+area_style: metric            # metric | acre_gunta (A-G like "2-10")
+area_min_sqm: 1
+area_max_sqm: 40000000        # 4000 ha: anything larger is flagged
+required_severity: error
+dates_not_future: [mutation_date, registration_date]
+enums: {}

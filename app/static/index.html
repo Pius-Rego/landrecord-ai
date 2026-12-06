@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LandRecord AI — RTC Digitization & Validation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef7f7', 100: '#d4ecec', 600: '#0b6e6e', 700: '#085858', 800: '#064444' }
+          }
+        }
+      }
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const STATUS_STYLES = {
+      approved: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+      validated: 'bg-teal-50 text-teal-700 border-teal-300',
+      needs_review: 'bg-amber-50 text-amber-700 border-amber-300',
+      failed: 'bg-rose-50 text-rose-700 border-rose-300',
+      rejected: 'bg-rose-50 text-rose-700 border-rose-300',
+      queued: 'bg-sky-50 text-sky-700 border-sky-300',
+      processing: 'bg-sky-50 text-sky-700 border-sky-300',
+    };
+
+    const pct = (x) => (x == null ? '–' : `${Math.round(x * 100)}%`);
+    const fmtMs = (ms) => (!ms ? '–' : ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`);
+
+    function StatusChip({ status }) {
+      const cls = STATUS_STYLES[status] || 'bg-slate-100 text-slate-700 border-slate-300';
+      return (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${cls}`}>
+          {(status || '').replace('_', ' ')}
+        </span>
+      );
+    }
+
+    function useApi(token, onUnauthorized) {
+      const apiFetch = useCallback(async (path, opts = {}) => {
+        const res = await fetch('/api' + path, {
+          ...opts,
+          headers: { ...(opts.headers || {}), Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          onUnauthorized();
+          throw new Error('Session expired');
+        }
+        if (!res.ok) {
+          let msg = res.statusText;
+          try {
+            const j = await res.json();
+            msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
+          } catch {}
+          throw new Error(msg);
+        }
+        return res;
+      }, [token, onUnauthorized]);
+
+      const apiJson = useCallback(async (path, opts) => (await apiFetch(path, opts)).json(), [apiFetch]);
+      return { apiFetch, apiJson };
+    }
+
+    function LoginView({ onLogin }) {
+      const [username, setUsername] = useState('admin');
+      const [password, setPassword] = useState('');
+      const [err, setErr] = useState('');
+      const [busy, setBusy] = useState(false);
+
+      const submit = async (e) => {
+        e.preventDefault();
+        setErr('');
+        setBusy(true);
+        try {
+          const body = new URLSearchParams({ username, password });
+          const r = await fetch('/api/auth/login', { method: 'POST', body });
+          if (!r.ok) {
+            setErr('Wrong username or password.');
+            return;
+          }
+          const j = await r.json();
+          onLogin(j.access_token, j.role, j.username);
+        } catch {
+          setErr('Unable to reach server.');
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <form onSubmit={submit} className="w-full max-w-sm bg-white border border-slate-200 rounded-xl shadow-sm p-6 space-y-4">
+            <div>
+              <h1 className="text-2xl font-serif font-semibold text-slate-900">LandRecord AI</h1>
+              <p className="text-sm text-slate-500 mt-1">Sign in to digitize, validate, and verify RTC land records.</p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="u">Username</label>
+              <input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
+                className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="p">Password</label>
+              <input id="p" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
+                className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+            {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
+            <button type="submit" disabled={busy}
+              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+              {busy ? 'Signing in…' : 'Sign in'}
+            </button>
+            <p className="text-xs text-slate-500">Demo users: admin, verifier, operator, auditor (see .env.example).</p>
+          </form>
+        </div>
+      );
+    }
+
+    function MetricCard({ value, label, sub }) {
+      return (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div className="text-2xl font-serif font-semibold text-slate-900 tabular-nums">{value}</div>
+          <div className="text-xs font-medium text-slate-600 mt-1">{label}</div>
+          {sub && <div className="text-xs text-slate-400 mt-0.5">{sub}</div>}
+        </div>
+      );
+    }
+
+    function DashboardView({ apiJson }) {
+      const [data, setData] = useState(null);
+      const [err, setErr] = useState('');
+
+      useEffect(() => {
+        apiJson('/dashboard').then(setData).catch((e) => setErr(e.message));
+      }, [apiJson]);
+
+      if (err) return <p className="text-rose-600 text-sm">{err}</p>;
+      if (!data) return <p className="text-slate-500 text-sm">Loading dashboard…</p>;
+
+      const errs = Object.entries(data.errors_by_rule || {}).sort((a, b) => b[1] - a[1]);
+
+      return (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <MetricCard value={data.total_documents} label="Documents uploaded" sub={`${data.processed} processed`} />
+            <MetricCard value={data.pending_verification} label="Pending verification" />
+            <MetricCard value={pct(data.extraction_accuracy)} label="Extraction accuracy"
+              sub={data.accuracy_basis_fields ? `${data.accuracy_basis_fields} approved fields` : 'Needs approved records'} />
+            <MetricCard value={pct(data.avg_ocr_confidence)} label="Avg OCR confidence" />
+            <MetricCard value={fmtMs(data.avg_processing_ms)} label="Avg processing time" />
+            <MetricCard value={data.avg_corrections_per_doc ?? 0} label="Review effort"
+              sub={`${data.total_corrections || 0} total edits${data.field_edit_rate != null ? ` (${pct(data.field_edit_rate)})` : ''}`} />
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <h3 className="text-base font-serif font-semibold mb-3">Validation status</h3>
+              <table className="w-full text-sm">
+                <tbody>
+                  {Object.entries(data.by_status || {}).length ? (
+                    Object.entries(data.by_status).map(([s, n]) => (
+                      <tr key={s} className="border-b border-slate-100 last:border-0">
+                        <td className="py-2"><StatusChip status={s} /></td>
+                        <td className="py-2 text-right font-medium tabular-nums">{n}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td className="py-2 text-slate-400">No documents yet. Upload one under Documents.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <h3 className="text-base font-serif font-semibold mb-3">Validation issues by rule</h3>
+              <table className="w-full text-sm">
+                <tbody>
+                  {errs.length ? (
+                    errs.map(([r, n]) => (
+                      <tr key={r} className="border-b border-slate-100 last:border-0">
+                        <td className="py-2 font-mono text-xs text-slate-700">{r}</td>
+                        <td className="py-2 text-right font-medium tabular-nums">{n}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td className="py-2 text-slate-400">No validation issues recorded.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h3 className="text-base font-serif font-semibold mb-3">Digitization progress by state and district</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
+                    <th className="pb-2">State</th>
+                    <th className="pb-2">District</th>
+                    <th className="pb-2">Approved</th>
+                    <th className="pb-2 w-1/3">Progress</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data.progress || []).length ? (
+                    data.progress.map((p, i) => (
+                      <tr key={i} className="border-b border-slate-100 last:border-0">
+                        <td className="py-2.5">{p.state}</td>
+                        <td className="py-2.5">{p.district}</td>
+                        <td className="py-2.5 tabular-nums">{p.approved} / {p.total}</td>
+                        <td className="py-2.5">
+                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div className="h-full bg-brand-600" style={{ width: `${p.total ? (100 * p.approved) / p.total : 0}%` }} />
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td colSpan="4" className="py-3 text-slate-400">Nothing to show yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function DocumentsView({ apiFetch, apiJson, can, onOpenReview }) {
+      const [docs, setDocs] = useState([]);
+      const [status, setStatus] = useState('');
+      const [q, setQ] = useState('');
+      const [stateInput, setStateInput] = useState('Karnataka');
+      const [districtInput, setDistrictInput] = useState('');
+      const [upMsg, setUpMsg] = useState('');
+      const [upErr, setUpErr] = useState('');
+      const [uploading, setUploading] = useState(false);
+      const fileRef = useRef(null);
+
+      const load = useCallback(async () => {
+        const list = await apiJson(`/documents?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
+        setDocs(list);
+      }, [apiJson, status, q]);
+
+      useEffect(() => {
+        load().catch(() => {});
+      }, [load]);
+
+      useEffect(() => {
+        if (!docs.some((d) => ['queued', 'processing'].includes(d.status))) return;
+        const id = setInterval(() => load().catch(() => {}), 2500);
+        return () => clearInterval(id);
+      }, [docs, load]);
+
+      const handleUpload = async () => {
+        const files = [...(fileRef.current?.files || [])];
+        if (!files.length) {
+          setUpErr('Choose at least one PDF or image file.');
+          return;
+        }
+        setUpMsg('');
+        setUpErr('');
+        setUploading(true);
+        const msgs = [];
+        const errs = [];
+        for (const f of files) {
+          const fd = new FormData();
+          fd.append('file', f);
+          fd.append('state', stateInput);
+          fd.append('district', districtInput);
+          try {
+            const r = await apiJson('/documents', { method: 'POST', body: fd });
+            msgs.push(`${f.name}: ${r.duplicate ? `already uploaded as #${r.id}` : `queued as #${r.id}`}`);
+          } catch (e) {
+            errs.push(`${f.name}: ${e.message}`);
+          }
+        }
+        if (fileRef.current) fileRef.current.value = '';
+        setUpMsg(msgs.join(' · '));
+        setUpErr(errs.join(' · '));
+        setUploading(false);
+        load().catch(() => {});
+      };
+
+      const handleExport = async (format) => {
+        try {
+          const res = await apiFetch(`/documents/export?format=${format}&status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `land_records.${format}`;
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (e) {
+          setUpErr(`Export failed: ${e.message}`);
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          {can('admin', 'operator', 'verifier') && (
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <h3 className="text-base font-serif font-semibold">Upload scanned RTC / land records</h3>
+              <div className="grid sm:grid-cols-4 gap-3 items-end">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Scanned image or PDF</label>
+                  <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" multiple
+                    className="w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-brand-50 file:text-brand-700 file:font-medium hover:file:bg-brand-100 border border-slate-300 rounded-lg p-1 bg-slate-50" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">State</label>
+                  <input value={stateInput} onChange={(e) => setStateInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">District (optional)</label>
+                  <input value={districtInput} onChange={(e) => setDistrictInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <button onClick={handleUpload} disabled={uploading}
+                  className="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+                  {uploading ? 'Uploading…' : 'Upload and process'}
+                </button>
+                {upMsg && <span className="text-xs text-emerald-700">{upMsg}</span>}
+                {upErr && <span className="text-xs text-rose-600">{upErr}</span>}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap gap-3 items-end justify-between">
+              <div className="flex flex-wrap gap-3 flex-1 min-w-[260px]">
+                <div className="w-44">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Status</label>
+                  <select value={status} onChange={(e) => setStatus(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+                    <option value="">All statuses</option>
+                    <option value="needs_review">needs_review</option>
+                    <option value="validated">validated</option>
+                    <option value="approved">approved</option>
+                    <option value="rejected">rejected</option>
+                    <option value="failed">failed</option>
+                    <option value="processing">processing</option>
+                  </select>
+                </div>
+                <div className="flex-1 min-w-[200px]">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Search records (owner, survey no, village, district, filename)</label>
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Ramesh, 45/2, Yelahanka…"
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => handleExport('csv')}
+                  className="border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-3 rounded-lg text-xs transition">
+                  Export CSV
+                </button>
+                <button onClick={() => handleExport('json')}
+                  className="border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-3 rounded-lg text-xs transition">
+                  Export JSON
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
+                    <th className="py-2 pr-3">#</th>
+                    <th className="py-2 pr-3">File</th>
+                    <th className="py-2 pr-3">Survey No.</th>
+                    <th className="py-2 pr-3">Owner</th>
+                    <th className="py-2 pr-3">Village / District</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 pr-3">OCR</th>
+                    <th className="py-2 pr-3">Time</th>
+                    <th className="py-2">To check</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {docs.length ? (
+                    docs.map((d) => (
+                      <tr key={d.id} onClick={() => onOpenReview(d.id)}
+                        className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition">
+                        <td className="py-2.5 pr-3 text-slate-500 tabular-nums">{d.id}</td>
+                        <td className="py-2.5 pr-3 font-medium text-slate-800">{d.filename}</td>
+                        <td className="py-2.5 pr-3 font-mono text-xs">{d.summary?.survey_number || '–'}</td>
+                        <td className="py-2.5 pr-3">{d.summary?.owner_name || '–'}</td>
+                        <td className="py-2.5 pr-3 text-slate-600">
+                          {[d.summary?.village, d.district].filter(Boolean).join(', ') || '–'}
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusChip status={d.status} />
+                          {d.error && <div className="text-xs text-rose-600 mt-0.5">{d.error}</div>}
+                        </td>
+                        <td className="py-2.5 pr-3 tabular-nums">{pct(d.ocr_confidence)}</td>
+                        <td className="py-2.5 pr-3 tabular-nums text-xs text-slate-500">{fmtMs(d.processing_ms)}</td>
+                        <td className="py-2.5 text-xs text-slate-600">{d.uncertain_fields} fields, {d.issue_count} issues</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td colSpan="9" className="py-6 text-center text-slate-400">No documents match. Upload a scan to get started.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function ReviewView({ docId, apiFetch, apiJson, can, onBack }) {
+      const [doc, setDoc] = useState(null);
+      const [history, setHistory] = useState({ corrections: [], events: [] });
+      const [values, setValues] = useState({});
+      const [imgUrl, setImgUrl] = useState('');
+      const [activeBox, setActiveBox] = useState(null);
+      const [msg, setMsg] = useState('');
+      const [busy, setBusy] = useState(false);
+      const imgRef = useRef(null);
+      const wrapRef = useRef(null);
+
+      const load = useCallback(async () => {
+        const d = await apiJson(`/documents/${docId}`);
+        setDoc(d);
+        const map = {};
+        (d.fields || []).forEach((f) => { map[f.key] = f.value; });
+        setValues(map);
+        if (!['queued', 'processing'].includes(d.status)) {
+          apiJson(`/documents/${docId}/history`).then(setHistory).catch(() => {});
+          try {
+            const blob = await (await apiFetch(`/documents/${docId}/preview`)).blob();
+            setImgUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return URL.createObjectURL(blob); });
+          } catch {}
+        }
+      }, [apiFetch, apiJson, docId]);
+
+      useEffect(() => {
+        load().catch((e) => setMsg(e.message));
+      }, [load]);
+
+      useEffect(() => {
+        if (!doc || !['queued', 'processing'].includes(doc.status)) return;
+        const id = setTimeout(() => load().catch(() => {}), 1500);
+        return () => clearTimeout(id);
+      }, [doc, load]);
+
+      const highlightField = (key) => {
+        const f = doc?.fields?.find((x) => x.key === key);
+        const im = imgRef.current;
+        if (!f || !f.bbox || !im || !im.naturalWidth) {
+          setActiveBox(null);
+          return;
+        }
+        const scale = im.clientWidth / im.naturalWidth;
+        const [x, y, w, h] = f.bbox;
+        setActiveBox({ left: x * scale - 3, top: y * scale - 3, width: w * scale + 6, height: h * scale + 6 });
+        if (wrapRef.current) {
+          wrapRef.current.scrollTo({ top: Math.max(0, y * scale - 120), behavior: 'smooth' });
+        }
+      };
+
+      if (!doc) return <p className="text-slate-500 text-sm">Loading document…</p>;
+      if (['queued', 'processing'].includes(doc.status)) {
+        return <p className="text-slate-600 text-sm">Processing {doc.filename}…</p>;
+      }
+
+      const canEdit = can('admin', 'verifier') && doc.status !== 'approved';
+
+      const saveFields = () =>
+        apiJson(`/documents/${docId}/fields`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: values }),
+        });
+
+      const runAction = async (fn, redirectBack = false) => {
+        setMsg('');
+        setBusy(true);
+        try {
+          await fn();
+          if (redirectBack) onBack();
+          else await load();
+        } catch (e) {
+          setMsg(e.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      return (
+        <div className="space-y-4">
+          <button onClick={onBack} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
+            ← Back to documents
+          </button>
+
+          <div className="grid lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-medium text-slate-500">Original / preprocessed scan</span>
+                <span className="text-xs text-slate-400">Click any field to locate on scan</span>
+              </div>
+              <div ref={wrapRef} className="relative overflow-auto max-h-[78vh] border border-slate-200 rounded-lg bg-white">
+                {imgUrl ? (
+                  <img ref={imgRef} src={imgUrl} alt={`Scanned record ${doc.filename}`} className="block w-full" />
+                ) : (
+                  <div className="p-10 text-center text-slate-400 text-sm">Preview unavailable</div>
+                )}
+                {activeBox && (
+                  <div className="absolute border-2 border-brand-600 bg-brand-600/15 pointer-events-none rounded-sm"
+                    style={{ left: activeBox.left, top: activeBox.top, width: activeBox.width, height: activeBox.height }} />
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-4">
+              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-serif font-semibold">{doc.filename}</h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
+                      <StatusChip status={doc.status} />
+                      <span>OCR {pct(doc.ocr_confidence)}</span>
+                      <span>· {doc.pages} page(s)</span>
+                      <span>· {fmtMs(doc.processing_ms)}</span>
+                    </div>
+                  </div>
+                </div>
+                {doc.issues?.length ? (
+                  <div className="space-y-1.5">
+                    {doc.issues.map((i, idx) => (
+                      <div key={idx} className={`text-xs px-3 py-2 rounded-r-md border-l-4 bg-slate-50 ${i.severity === 'error' ? 'border-rose-500 text-rose-800' : 'border-amber-500 text-amber-800'}`}>
+                        <b className="uppercase">{i.severity}</b> ({i.rule}): {i.message}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-emerald-700">No validation issues.</p>
+                )}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+                <h3 className="text-sm font-semibold text-slate-700">Extracted fields</h3>
+                {doc.fields?.length ? (
+                  <div className="space-y-2.5">
+                    {doc.fields.map((f) => (
+                      <div key={f.key} className="grid grid-cols-12 gap-2 items-center">
+                        <label htmlFor={`f_${f.key}`} className="col-span-4 text-xs text-slate-600 font-medium">
+                          {f.title}
+                        </label>
+                        <input
+                          id={`f_${f.key}`}
+                          value={values[f.key] ?? ''}
+                          readOnly={!canEdit}
+                          onFocus={() => highlightField(f.key)}
+                          onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                          className={`col-span-6 rounded-md border px-2.5 py-1.5 text-sm ${
+                            f.uncertain ? 'border-amber-400 bg-amber-50/40' : f.corrected ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-300 bg-slate-50'
+                          }`}
+                        />
+                        <div className="col-span-2" title={`Confidence ${pct(f.confidence)} (${f.source})`}>
+                          <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div className="h-full bg-brand-600" style={{ width: `${Math.round(f.confidence * 100)}%` }} />
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 flex justify-between">
+                            <span>{pct(f.confidence)}</span>
+                            <span className="truncate">{f.source}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">No fields were extracted. Check scan quality or add labels in config/schema.yaml.</p>
+                )}
+                <p className="text-xs text-slate-400">Amber fields have low confidence and need verification. Green fields were human-corrected.</p>
+                {canEdit && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <button disabled={busy} onClick={() => runAction(saveFields)}
+                      className="border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-lg">
+                      Save changes
+                    </button>
+                    <button disabled={busy} onClick={() => runAction(async () => { await saveFields(); await apiJson(`/documents/${docId}/approve`, { method: 'POST' }); })}
+                      className="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+                      Approve record
+                    </button>
+                    <button disabled={busy} onClick={() => runAction(() => apiJson(`/documents/${docId}/reject`, { method: 'POST' }), true)}
+                      className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+                      Reject
+                    </button>
+                    <button disabled={busy} onClick={() => runAction(() => apiJson(`/documents/${docId}/reprocess`, { method: 'POST' }))}
+                      className="border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg">
+                      Reprocess
+                    </button>
+                  </div>
+                )}
+                {msg && <p className="text-xs text-rose-600" role="alert">{msg}</p>}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2">
+                <h3 className="text-sm font-semibold text-slate-700">Correction history ({history.corrections?.length || 0})</h3>
+                {history.corrections?.length ? (
+                  <div className="space-y-2 max-h-52 overflow-auto">
+                    {history.corrections.map((c) => (
+                      <div key={c.id} className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                        <div className="flex justify-between text-slate-500">
+                          <span className="font-semibold text-slate-700">{c.title}</span>
+                          <span>{c.user} · {(c.ts || '').slice(0, 19).replace('T', ' ')}</span>
+                        </div>
+                        <div className="mt-1">
+                          <span className="line-through text-rose-600">{c.ocr_value || '(empty)'}</span>
+                          <span className="mx-1.5 text-slate-400">→</span>
+                          <span className="font-medium text-emerald-700">{c.corrected_value || '(empty)'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">No manual corrections recorded for this document yet.</p>
+                )}
+              </div>
+
+              <details className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <summary className="text-sm font-medium text-slate-700 cursor-pointer">Raw OCR text</summary>
+                <pre className="mt-2 text-xs bg-slate-50 p-3 rounded-lg overflow-auto max-h-56 whitespace-pre-wrap">{doc.raw_text}</pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function AuditView({ apiJson }) {
+      const [rows, setRows] = useState([]);
+      const [verifyRes, setVerifyRes] = useState(null);
+
+      useEffect(() => {
+        apiJson('/audit?limit=200').then(setRows).catch(() => {});
+      }, [apiJson]);
+
+      const verify = async () => {
+        const res = await apiJson('/audit/verify');
+        setVerifyRes(res);
+      };
+
+      return (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 className="text-base font-serif font-semibold">Tamper-evident audit trail</h3>
+              {verifyRes && (
+                <p className={`text-xs mt-1 ${verifyRes.valid ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {verifyRes.valid ? `Hash chain intact — ${verifyRes.checked} entries verified.` : `Chain broken at entry #${verifyRes.broken_at}.`}
+                </p>
+              )}
+            </div>
+            <button onClick={verify} className="border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-lg">
+              Verify hash chain
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-200">
+                  <th className="py-2 pr-3">When</th>
+                  <th className="py-2 pr-3">Actor</th>
+                  <th className="py-2 pr-3">Action</th>
+                  <th className="py-2 pr-3">Record</th>
+                  <th className="py-2 pr-3">Detail</th>
+                  <th className="py-2">Hash</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b border-slate-100">
+                    <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{(r.ts || '').slice(0, 19).replace('T', ' ')}</td>
+                    <td className="py-2 pr-3 font-medium">{r.actor}</td>
+                    <td className="py-2 pr-3">{r.action}</td>
+                    <td className="py-2 pr-3">{r.entity} {r.entity_id || ''}</td>
+                    <td className="py-2 pr-3 font-mono text-slate-600 max-w-xs truncate">{JSON.stringify(r.detail)}</td>
+                    <td className="py-2 font-mono text-slate-500">{r.hash}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [token, setToken] = useState(() => sessionStorage.getItem('token') || '');
+      const [role, setRole] = useState(() => sessionStorage.getItem('role') || '');
+      const [me, setMe] = useState(() => sessionStorage.getItem('me') || '');
+      const [view, setView] = useState('dash');
+      const [reviewId, setReviewId] = useState(null);
+
+      const logout = useCallback(() => {
+        sessionStorage.clear();
+        setToken('');
+        setRole('');
+        setMe('');
+      }, []);
+
+      const { apiFetch, apiJson } = useApi(token, logout);
+      const can = (...roles) => roles.includes(role);
+
+      const handleLogin = (t, r, u) => {
+        sessionStorage.setItem('token', t);
+        sessionStorage.setItem('role', r);
+        sessionStorage.setItem('me', u);
+        setToken(t);
+        setRole(r);
+        setMe(u);
+        setView('dash');
+      };
+
+      if (!token) return <LoginView onLogin={handleLogin} />;
+
+      const tabs = [['dash', 'Dashboard'], ['docs', 'Documents']];
+      if (can('admin', 'auditor')) tabs.push(['audit', 'Audit trail']);
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center gap-5 flex-wrap">
+            <h1 className="text-xl font-serif font-semibold text-slate-900">LandRecord AI</h1>
+            <nav className="flex gap-1 flex-1">
+              {tabs.map(([k, label]) => {
+                const active = (view === 'review' ? 'docs' : view) === k;
+                return (
+                  <button key={k} onClick={() => setView(k)}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition ${active ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-500 hover:text-slate-900'}`}>
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-slate-500">{me} ({role})</span>
+              <button onClick={logout} className="border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">
+                Sign out
+              </button>
+            </div>
+          </header>
+
+          <main className="flex-1 w-full max-w-7xl mx-auto p-6">
+            {view === 'dash' && <DashboardView apiJson={apiJson} />}
+            {view === 'docs' && (
+              <DocumentsView apiFetch={apiFetch} apiJson={apiJson} can={can}
+                onOpenReview={(id) => { setReviewId(id); setView('review'); }} />
+            )}
+            {view === 'review' && reviewId != null && (
+              <ReviewView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can}
+                onBack={() => setView('docs')} />
+            )}
+            {view === 'audit' && <AuditView apiJson={apiJson} />}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

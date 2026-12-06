@@ -1,0 +1,5 @@
+# Optional ML / Handwriting OCR engines (install when enabling TrOCR or PaddleOCR)
+transformers>=4.40
+torch>=2.2
+paddleocr>=2.7
+paddlepaddle>=2.6

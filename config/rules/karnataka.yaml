@@ -1,0 +1,38 @@
+area_style: acre_gunta
+area_min_sqm: 1
+area_max_sqm: 40000000
+required_severity: error
+dates_not_future: [mutation_date, registration_date]
+enums:
+  district:
+    - Bagalkot
+    - Ballari
+    - Belagavi
+    - Bengaluru Rural
+    - Bengaluru Urban
+    - Bidar
+    - Chamarajanagar
+    - Chikkaballapur
+    - Chikkamagaluru
+    - Chitradurga
+    - Dakshina Kannada
+    - Davanagere
+    - Dharwad
+    - Gadag
+    - Hassan
+    - Haveri
+    - Kalaburagi
+    - Kodagu
+    - Kolar
+    - Koppal
+    - Mandya
+    - Mysuru
+    - Raichur
+    - Ramanagara
+    - Shivamogga
+    - Tumakuru
+    - Udupi
+    - Uttara Kannada
+    - Vijayanagara
+    - Vijayapura
+    - Yadgir

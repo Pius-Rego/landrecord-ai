@@ -1,0 +1,116 @@
+# Field schema for land records. Add fields/labels here - no code change needed.
+# type: text | number | area | date | enum
+fields:
+  - key: owner_name
+    title: Landowner name
+    type: text
+    required: true
+    labels:
+      en: ["Name of Owner", "Owner Name", "Purchaser's Name", "Purchaser Name", "Purchaser", "Sold to", "Owner", "Khatedar", "Cultivator", "Buyer", "Executant"]
+      hi: ["मालिक का नाम", "खातेदार", "भूमि स्वामी"]
+      kn: ["ಮಾಲೀಕರ ಹೆಸರು", "ಖಾತೆದಾರರ ಹೆಸರು", "ಕಬ್ಬೆ ಅಥವಾ ಸ್ವಾಧೀನದಾರನ ಹೆಸರು", "ಸ್ವಾಧೀನದಾರನ ಹೆಸರು", "ವ್ಯವಸಾಯಗಾರನ ಹೆಸರು", "ಮಾಲೀಕ"]
+  - key: survey_number
+    title: Survey number
+    type: number
+    required: true
+    pattern: '^\d{1,5}([/\-\*][0-9A-Za-z\*]{1,5})*$'
+    labels:
+      en: ["Survey Number", "Survey No", "Sy. No", "Sy No", "Sr. No", "Sr No", "J.L. No", "JL No", "Survey"]
+      hi: ["सर्वे नंबर", "सर्वे क्रमांक"]
+      kn: ["ಸರ್ವೇ ನಂಬರ್", "ಸರ್ವೆ ನಂಬರ್", "ಸರ್ವೇ ನಂ", "ಸರ್ವೆ ನಂ"]
+  - key: khasra_number
+    title: Khasra number
+    type: number
+    pattern: '^\d{1,5}([/\-][0-9A-Za-z]{1,4})*$'
+    labels:
+      en: ["Khasra Number", "Khasra No", "Khasra"]
+      hi: ["खसरा नंबर", "खसरा संख्या", "खसरा"]
+      kn: []
+  - key: khata_number
+    title: Khata number
+    type: number
+    pattern: '^[0-9A-Za-z]{1,12}([/\-][0-9A-Za-z]{1,6})*$'
+    labels:
+      en: ["Khata Number", "Khata No", "Khata"]
+      hi: ["खाता नंबर", "खाता संख्या", "खाता"]
+      kn: ["ಖಾತೆ ಸಂಖ್ಯೆ", "ಖಾತಾ ನಂಬರ್", "ಖಾತೆ ನಂ"]
+  - key: plot_area
+    title: Plot area
+    type: area
+    required: true
+    labels:
+      en: ["Total Area of Land Transferred", "Total Area", "Total Extent", "Extent", "Plot Area", "Area"]
+      hi: ["क्षेत्रफल", "रकबा"]
+      kn: ["ಒಟ್ಟು ವಿಸ್ತೀರ್ಣ", "ಉಳಿದದ್ದು", "ವಿಸ್ತೀರ್ಣ"]
+  - key: village
+    title: Village
+    type: text
+    required: true
+    gazetteer: true
+    labels:
+      en: ["Village", "Hobli Village", "Grama", "Mouza"]
+      hi: ["ग्राम", "गाँव", "गांव", "गावं", "गाएँ"]
+      kn: ["ಗ್ರಾಮ", "ಗಾಮ", "ಹಳ್ಳಿ"]
+  - key: tehsil
+    title: Tehsil / Taluk
+    type: text
+    required: true
+    gazetteer: true
+    labels:
+      en: ["Tehsil", "Taluk", "Taluka", "Thasil", "Tal", "Mandal", "P.S"]
+      hi: ["तहसील", "तह0", "तह"]
+      kn: ["ತಾಲ್ಲೂಕು", "ತಾಲೂಕು"]
+  - key: district
+    title: District
+    type: text
+    required: true
+    gazetteer: true
+    labels:
+      en: ["District", "Dist"]
+      hi: ["जिला", "जिले"]
+      kn: ["ಜಿಲ್ಲೆ", "ಜಿಲ್ಲಾ"]
+  - key: land_classification
+    title: Land classification
+    type: enum
+    values: ["Dry", "Wet", "Garden", "Residential", "Non-agricultural", "Forest", "Waste"]
+    labels:
+      en: ["Land Classification", "Land Type", "Classification", "Class of Land"]
+      hi: ["भूमि का प्रकार", "भूमि वर्गीकरण"]
+      kn: ["ಜಮೀನಿನ ವರ್ಗ", "ಭೂ ಪ್ರಕಾರ"]
+  - key: ownership_type
+    title: Ownership details
+    type: text
+    labels:
+      en: ["Ownership", "Nature of Title", "Tenure"]
+      hi: ["स्वामित्व"]
+      kn: ["ಮಾಲೀಕತ್ವ"]
+  - key: mutation_number
+    title: Mutation number
+    type: number
+    pattern: '^([A-Za-z]{1,4}[ \-]?)?[0-9]{1,8}([/\-][0-9A-Za-z]{1,6})*$'
+    labels:
+      en: ["Mutation Number", "Mutation No", "MR No", "Mutation"]
+      hi: ["नामांतरण संख्या", "म्यूटेशन"]
+      kn: ["ಪೋಡಿ", "ಮ್ಯುಟೇಶನ್"]
+  - key: mutation_date
+    title: Mutation date
+    type: date
+    labels:
+      en: ["Mutation Date", "Date of Mutation"]
+      hi: ["नामांतरण दिनांक"]
+      kn: ["ಮ್ಯುಟೇಶನ್ ದಿನಾಂಕ"]
+  - key: registration_number
+    title: Registration number
+    type: number
+    pattern: '^[0-9A-Za-z]{1,12}([/\-][0-9A-Za-z]{1,8})*$'
+    labels:
+      en: ["Registration Number", "Registration No", "Reg No", "Document No", "Doct No", "Doc No", "CS No", "Deed No"]
+      hi: ["पंजीकरण संख्या", "रजिस्ट्रेशन नंबर"]
+      kn: ["ನೋಂದಣಿ ಸಂಖ್ಯೆ", "ದಸ್ತಾವೇಜು ಸಂಖ್ಯೆ"]
+  - key: registration_date
+    title: Registration date
+    type: date
+    labels:
+      en: ["Registration Date", "Date of Registration", "Reg Date", "Dated", "Date of Execution"]
+      hi: ["पंजीकरण दिनांक", "दिनांक"]
+      kn: ["ನೋಂದಣಿ ದಿನಾಂಕ"]
