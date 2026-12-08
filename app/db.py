@@ -33,6 +33,8 @@ class Document(Base):
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     status: Mapped[str] = mapped_column(String(24), default="queued", index=True)
     # queued | processing | validated | needs_review | approved | rejected | failed
+    document_type: Mapped[str] = mapped_column(String(32), default="rtc", index=True)
+    # rtc | sale_deed | registration_agreement
     state: Mapped[str] = mapped_column(String(64), default="")
     district: Mapped[str] = mapped_column(String(64), default="")
     pages: Mapped[int] = mapped_column(Integer, default=1)
@@ -118,6 +120,9 @@ def init_db() -> None:
     if "processing_ms" not in cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE documents ADD COLUMN processing_ms INTEGER DEFAULT 0"))
+    if "document_type" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE documents ADD COLUMN document_type VARCHAR(32) DEFAULT 'rtc'"))
 
 
 def get_db():

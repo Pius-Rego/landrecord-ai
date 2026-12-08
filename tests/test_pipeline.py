@@ -1,5 +1,6 @@
 from app.pipeline.areas import area_to_sqm, parse_area_details
-from app.pipeline.extract import extract_fields, normalize_date
+from app.pipeline.extract import detect_document_type, extract_fields, extract_table_rows, normalize_date
+from app.pipeline.metrics import cer, evaluate_fields, wer
 from app.pipeline.ocr import OcrLine
 
 
@@ -64,3 +65,78 @@ def test_area_parsing_and_unit_consistency():
     assert any("missing an explicit unit" in m for m in w_missing_unit)
     _, _, w_nonstd = parse_area_details("1200 sq ft", "acre_gunta")
     assert any("standard acre/gunta" in m for m in w_nonstd)
+
+
+def test_formal_cer_wer_and_coverage_metrics():
+    assert cer("Ramesh Gowda", "Ramesh Gowda") == 0.0
+    assert cer("Ramesh M Gowda", "Ramesh Gowda") > 0.0
+    assert wer("2 acres 10 guntas", "2 acres 10 guntas") == 0.0
+    assert wer("2 acres 12 guntas", "2 acres 10 guntas") == 0.25
+    res = evaluate_fields(
+        {"survey_number": "45/2", "owner_name": "Ramesh Gowda", "village": ""},
+        {"survey_number": "45/2", "owner_name": "Ramesh M Gowda", "village": "Jakkur"},
+    )
+    assert res["evaluated_fields"] == 3
+    assert round(res["extraction_coverage"], 2) == 0.67
+    assert round(res["field_accuracy"], 2) == 0.33
+    assert res["cer"] > 0 and res["wer"] > 0
+
+
+def test_tabular_joint_holder_extraction():
+    sample = (
+        "ವಡ್ಡರಮುನಿವೆಂಕಟಪ್ಪ 0.00.00.00 | 80 RR 513 MR 18/96-97\n"
+        "ಸಿ ಬಾಬುರೆಡ್ಡಿ ಬಿನ್ ಚಿನ್ನಪ್ಪ 0.00.00.00 | 80\n"
+        "ನಾರಾಯಣ ಬಿನ್ ಎಂ ಗೋಪಾಲರೆಡ್ಡಿ ಮೇಲಿನ ಜಂಟಿ\n"
+    )
+    rows = extract_table_rows(sample)
+    assert len(rows) >= 3
+    assert any("ಬಾಬುರೆಡ್ಡಿ ಬಿನ್ ಚಿನ್ನಪ್ಪ" in r["holder_name"] for r in rows)
+    assert any("Joint holder" in r["share_note"] for r in rows)
+
+
+def test_document_type_classification_and_deed_extraction():
+    assert detect_document_type("RECORD OF RIGHTS, TENANCY AND CROPS (RTC)\nKhata Number: 118") == "rtc"
+    assert detect_document_type("ABSOLUTE SALE DEED\nVendor: A\nVendee: B\nSale Consideration: Rs. 25,00,000") == "sale_deed"
+    assert detect_document_type("INDIA NON JUDICIAL\nAGREEMENT OF SALE\nOffice of the Sub-Registrar, Devanahalli") == "registration_agreement"
+
+    deed_lines = [
+        L("ABSOLUTE SALE DEED"),
+        L("Registration Number: BNG-1-04521-2024"),
+        L("Registration Date: 18/06/2024"),
+        L("Sub-Registrar Office: Sub-Registrar Yelahanka"),
+        L("Seller Name: Mahesh Kumar"),
+        L("Buyer Name: Anita Rao"),
+        L("Survey Number: 78/4"),
+        L("Village: Yelahanka"),
+        L("District: Bengaluru Urban"),
+        L("Total Area: 1 acre 20 guntas"),
+        L("Sale Consideration: Rs. 45,00,000/-"),
+        L("Stamp Duty: Rs. 2,25,000/-"),
+        L("Witnesses: Suresh Babu, Kavitha Devi"),
+    ]
+    ex = extract_fields(deed_lines)
+    assert ex["seller_name"].value == "Mahesh Kumar"
+    assert ex["buyer_name"].value == "Anita Rao"
+    assert ex["owner_name"].value == "Anita Rao"
+    assert ex["consideration_amount"].value == "Rs. 45,00,000"
+    assert ex["stamp_duty"].value == "Rs. 2,25,000"
+    assert "Yelahanka" in ex["sub_registrar_office"].value
+    assert ex["registration_number"].value == "BNG-1-04521-2024"
+    assert ex["registration_date"].value == "2024-06-18"
+    assert "Suresh Babu" in ex["witness_names"].value
+
+
+def test_historical_archival_register_classification_and_extraction():
+    archival_lines = [
+        L("Land Records during 1875-76"),
+        L("ಭೂಮಿಯ ರಜಿಸ್ಟರ ಮೌಜೆ ಹುಲಕೋಟಿ ತಾಲೂಕ ಗದಗ ಜಿಲ್ಲಾ ಧಾರವಾಡ"),
+        L("ಗ್ರಾಮ ನಮೂನೆ ನಂಬರು ೧ ಸನೆ 1875-76"),
+    ]
+    raw = "\n".join(l.text for l in archival_lines)
+    assert detect_document_type(raw) == "historical_register"
+    ex = extract_fields(archival_lines)
+    assert ex["record_year"].value == "1875-76"
+    assert "Village Form No. 1" in ex["form_type"].value
+    assert ex["tehsil"].value == "Gadag"
+    assert ex["district"].value == "Dharwad"
+    assert ex["village"].value == "ಹುಲಕೋಟಿ"

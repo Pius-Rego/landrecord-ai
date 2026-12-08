@@ -3,14 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LandRecord AI — RTC Digitization & Validation</title>
+  <title>LandRecord AI — Intelligent Land Record Digitization & Validation</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: { 50: '#eef7f7', 100: '#d4ecec', 600: '#0b6e6e', 700: '#085858', 800: '#064444' }
+            brand: {
+              50: '#eefaf8',
+              100: '#d2f2ee',
+              200: '#a6e4dd',
+              500: '#0d9488',
+              600: '#0b6e6e',
+              700: '#085656',
+              800: '#064142',
+              900: '#042f30',
+            }
+          },
+          boxShadow: {
+            soft: '0 2px 10px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04)',
+            elevated: '0 12px 30px -8px rgba(6, 65, 66, 0.15), 0 4px 10px -4px rgba(15, 23, 42, 0.06)',
           }
         }
       }
@@ -20,38 +33,135 @@
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
+    body {
+      background-color: #f3f6f9;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.07) 0px, transparent 45%),
+        radial-gradient(at 100% 0%, rgba(79, 70, 229, 0.05) 0px, transparent 40%);
+      background-attachment: fixed;
+    }
+    .grid-pattern {
+      background-image: linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 0.22s ease-out both; }
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff !important; }
+      body { background: #fff !important; background-image: none !important; }
       main { padding: 0 !important; max-width: 100% !important; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+<body class="text-slate-900 min-h-screen antialiased selection:bg-brand-100 selection:text-brand-900">
   <div id="root"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useRef, useCallback } = React;
 
+    /* ---------- SVG Icon System ---------- */
+    const Icon = ({ path, className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        {Array.isArray(path) ? path.map((d, i) => <path key={i} d={d} />) : <path d={path} />}
+      </svg>
+    );
+
+    const ICONS = {
+      shield: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 'M9 12l2 2 4-4'],
+      dashboard: ['M3 3h7v9H3z', 'M14 3h7v5h-7z', 'M14 12h7v9h-7z', 'M3 16h7v5H3z'],
+      docs: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M16 13H8', 'M16 17H8', 'M10 9H8'],
+      audit: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 'M12 8v4', 'M12 16h.01'],
+      upload: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M17 8l-5-5-5 5', 'M12 3v12'],
+      search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.35-4.35'],
+      check: 'M20 6L9 17l-5-5',
+      clock: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
+      sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z',
+      trash: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
+      download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+      print: ['M6 9V2h12v7', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z'],
+      eye: ['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+      refresh: ['M23 4v6h-6', 'M1 20v-6h6', 'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'],
+      logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'],
+      arrowLeft: ['M19 12H5', 'M12 19l-7-7 7-7'],
+      layers: ['M12 2L2 7l10 5 10-5-10-5z', 'M2 17l10 5 10-5', 'M2 12l10 5 10-5'],
+      alert: ['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z', 'M12 9v4', 'M12 17h.01'],
+    };
+
     const STATUS_STYLES = {
-      approved: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-      validated: 'bg-teal-50 text-teal-700 border-teal-300',
-      needs_review: 'bg-amber-50 text-amber-700 border-amber-300',
-      failed: 'bg-rose-50 text-rose-700 border-rose-300',
-      rejected: 'bg-rose-50 text-rose-700 border-rose-300',
-      queued: 'bg-sky-50 text-sky-700 border-sky-300',
-      processing: 'bg-sky-50 text-sky-700 border-sky-300',
+      approved: { bg: 'bg-emerald-50 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500' },
+      validated: { bg: 'bg-teal-50 text-teal-800 border-teal-200', dot: 'bg-teal-500' },
+      needs_review: { bg: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
+      failed: { bg: 'bg-rose-50 text-rose-800 border-rose-200', dot: 'bg-rose-500' },
+      rejected: { bg: 'bg-rose-50 text-rose-800 border-rose-200', dot: 'bg-rose-500' },
+      queued: { bg: 'bg-sky-50 text-sky-800 border-sky-200', dot: 'bg-sky-500 animate-pulse' },
+      processing: { bg: 'bg-sky-50 text-sky-800 border-sky-200', dot: 'bg-sky-500 animate-pulse' },
+    };
+
+    const DOC_TYPE_STYLES = {
+      rtc: 'bg-teal-50 text-teal-800 border-teal-200/80',
+      sale_deed: 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
+      registration_agreement: 'bg-purple-50 text-purple-800 border-purple-200/80',
+      historical_register: 'bg-amber-50 text-amber-900 border-amber-300/80',
+    };
+
+    const DOC_TYPE_BARS = {
+      rtc: 'bg-teal-600',
+      sale_deed: 'bg-indigo-600',
+      registration_agreement: 'bg-purple-600',
+      historical_register: 'bg-amber-600',
+    };
+
+    const DOC_TYPE_LABELS = {
+      rtc: 'RTC / Pahani',
+      sale_deed: 'Sale Deed',
+      registration_agreement: 'Reg. Agreement',
+      historical_register: 'Historical Register',
     };
 
     const pct = (x) => (x == null ? '–' : `${Math.round(x * 100)}%`);
-    const fmtMs = (ms) => (!ms ? '–' : ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`);
+    const fmtMs = (ms) => (!ms ? '–' : ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`);
+    const fmtBytes = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+
+    function DocTypeChip({ type }) {
+      const t = type || 'rtc';
+      const cls = DOC_TYPE_STYLES[t] || 'bg-slate-100 text-slate-700 border-slate-300';
+      return (
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${cls}`}>
+          {DOC_TYPE_LABELS[t] || t.replace('_', ' ')}
+        </span>
+      );
+    }
 
     function StatusChip({ status }) {
-      const cls = STATUS_STYLES[status] || 'bg-slate-100 text-slate-700 border-slate-300';
+      const st = STATUS_STYLES[status] || { bg: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-400' };
       return (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${cls}`}>
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${st.bg}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
           {(status || '').replace('_', ' ')}
         </span>
+      );
+    }
+
+    function ToastStack({ toasts, onDismiss }) {
+      if (!toasts.length) return null;
+      return (
+        <div className="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm">
+          {toasts.map((t) => (
+            <div key={t.id} onClick={() => onDismiss(t.id)}
+              className={`animate-in cursor-pointer flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-elevated border text-xs font-medium backdrop-blur-md ${
+                t.kind === 'error'
+                  ? 'bg-rose-950/95 text-rose-50 border-rose-800'
+                  : 'bg-slate-900/95 text-white border-slate-700'
+              }`}>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${t.kind === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}`} />
+              <span>{t.text}</span>
+            </div>
+          ))}
+        </div>
       );
     }
 
@@ -80,6 +190,7 @@
       return { apiFetch, apiJson };
     }
 
+    /* ---------- Login View ---------- */
     function LoginView({ onLogin }) {
       const [username, setUsername] = useState('admin');
       const [password, setPassword] = useState('');
@@ -94,57 +205,141 @@
           const body = new URLSearchParams({ username, password });
           const r = await fetch('/api/auth/login', { method: 'POST', body });
           if (!r.ok) {
-            setErr('Wrong username or password.');
+            setErr('Invalid username or password.');
             return;
           }
           const j = await r.json();
           onLogin(j.access_token, j.role, j.username);
         } catch {
-          setErr('Unable to reach server.');
+          setErr('Unable to reach the server.');
         } finally {
           setBusy(false);
         }
       };
 
+      const quickFill = (u) => {
+        setUsername(u);
+        setPassword(`${u}123`);
+        setErr('');
+      };
+
       return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <form onSubmit={submit} className="w-full max-w-sm bg-white border border-slate-200 rounded-xl shadow-sm p-6 space-y-4">
-            <div>
-              <h1 className="text-2xl font-serif font-semibold text-slate-900">LandRecord AI</h1>
-              <p className="text-sm text-slate-500 mt-1">Sign in to digitize, validate, and verify RTC land records.</p>
+        <div className="min-h-screen grid lg:grid-cols-12">
+          <div className="hidden lg:flex lg:col-span-7 bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 text-white p-12 flex-col justify-between relative overflow-hidden">
+            <div className="absolute inset-0 grid-pattern opacity-60 pointer-events-none" />
+            <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-brand-500/20 blur-3xl pointer-events-none" />
+            <div className="relative z-10 flex items-baseline gap-2">
+              <span className="font-bold text-xl tracking-tight text-white">LandRecord</span>
+              <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-teal-400/20 text-teal-200 border border-teal-300/30">AI</span>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="u">Username</label>
-              <input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+
+            <div className="relative z-10 max-w-xl space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs text-teal-100">
+                <Icon path={ICONS.sparkle} className="w-3.5 h-3.5 text-teal-300" />
+                <span>Multi-Script OCR · Vision AI · ISO 19152 LADM</span>
+              </div>
+              <h1 className="text-4xl font-serif font-bold leading-tight">
+                Digitize, Validate &amp; Verify Land Ownership Records in Seconds.
+              </h1>
+              <p className="text-sm text-teal-100/85 leading-relaxed">
+                Built for Karnataka RTCs, Sale Deeds, Registration Agreements, and 19th-century archival land registers—with human-in-the-loop review, live area conversion, and a tamper-evident SHA-256 audit chain.
+              </p>
+              <div className="grid grid-cols-3 gap-3 pt-2">
+                {[
+                  ['4 Document Types', 'RTC, Sale Deed, Reg. Agreement & Archival'],
+                  ['Multilingual AI', 'English, Kannada & Hindi + Vision Fallback'],
+                  ['Audit & LADM', 'SHA-256 hash chain & ISO 19152 export'],
+                ].map(([t, s]) => (
+                  <div key={t} className="rounded-xl bg-white/10 border border-white/15 p-3.5 backdrop-blur-sm">
+                    <div className="text-xs font-semibold text-white">{t}</div>
+                    <div className="text-[11px] text-teal-100/75 mt-1 leading-snug">{s}</div>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="p">Password</label>
-              <input id="p" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+
+            <div className="relative z-10 text-xs text-teal-200/60">
+              Assisting authorized revenue officers with structured verification — does not replace official legal title verification.
             </div>
-            {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
-            <button type="submit" disabled={busy}
-              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
-              {busy ? 'Signing in…' : 'Sign in'}
-            </button>
-            <p className="text-xs text-slate-500">Demo users: admin, verifier, operator, auditor (see .env.example).</p>
-          </form>
+          </div>
+
+          <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-10">
+            <form onSubmit={submit} className="animate-in w-full max-w-md bg-white border border-slate-200/80 rounded-2xl shadow-elevated p-8 space-y-5">
+              <div className="space-y-1">
+                <div className="lg:hidden flex items-baseline gap-1.5 mb-2">
+                  <span className="font-bold text-xl tracking-tight text-slate-900">LandRecord</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">AI</span>
+                </div>
+                <h2 className="text-2xl font-serif font-bold text-slate-900">Welcome back</h2>
+                <p className="text-sm text-slate-500">Sign in with your officer credentials to continue.</p>
+              </div>
+
+              <div className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="u">Username</label>
+                  <input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 transition" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="p">Password</label>
+                  <input id="p" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 transition" />
+                </div>
+              </div>
+
+              {err && (
+                <div className="flex items-center gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5" role="alert">
+                  <Icon path={ICONS.alert} className="w-4 h-4 shrink-0" />
+                  <span>{err}</span>
+                </div>
+              )}
+
+              <button type="submit" disabled={busy}
+                className="w-full bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm transition">
+                {busy ? 'Signing in…' : 'Sign in to workspace'}
+              </button>
+
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Quick fill demo role</div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {['admin', 'verifier', 'operator', 'auditor'].map((u) => (
+                    <button key={u} type="button" onClick={() => quickFill(u)}
+                      className={`text-xs py-1.5 rounded-lg border font-medium capitalize transition ${
+                        username === u ? 'bg-brand-50 border-brand-300 text-brand-800' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}>
+                      {u}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       );
     }
 
-    function MetricCard({ value, label, sub }) {
+    /* ---------- Metric Card ---------- */
+    function MetricCard({ value, label, sub, icon, accent = 'bg-brand-50 text-brand-700' }) {
       return (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-          <div className="text-2xl font-serif font-semibold text-slate-900 tabular-nums">{value}</div>
-          <div className="text-xs font-medium text-slate-600 mt-1">{label}</div>
-          {sub && <div className="text-xs text-slate-400 mt-0.5">{sub}</div>}
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-soft hover:shadow-elevated hover:-translate-y-0.5 transition duration-200">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">{value}</div>
+              <div className="text-xs font-semibold text-slate-600 mt-1">{label}</div>
+            </div>
+            {icon && (
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${accent}`}>
+                <Icon path={icon} className="w-4 h-4" />
+              </div>
+            )}
+          </div>
+          {sub && <div className="text-[11px] text-slate-400 mt-2 truncate" title={sub}>{sub}</div>}
         </div>
       );
     }
 
-    function DashboardView({ apiJson }) {
+    /* ---------- Dashboard View ---------- */
+    function DashboardView({ apiJson, onGoDocs }) {
       const [data, setData] = useState(null);
       const [err, setErr] = useState('');
 
@@ -153,89 +348,168 @@
       }, [apiJson]);
 
       if (err) return <p className="text-rose-600 text-sm">{err}</p>;
-      if (!data) return <p className="text-slate-500 text-sm">Loading dashboard…</p>;
+      if (!data) {
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 animate-pulse">
+            {[...Array(8)].map((_, i) => <div key={i} className="h-28 bg-white/80 rounded-2xl border border-slate-200" />)}
+          </div>
+        );
+      }
 
       const errs = Object.entries(data.errors_by_rule || {}).sort((a, b) => b[1] - a[1]);
+      const maxErr = errs.length ? errs[0][1] : 1;
+      const byType = Object.entries(data.by_document_type || {}).sort((a, b) => b[1] - a[1]);
+      const totalDocs = data.total_documents || 0;
+      const approvedCount = data.by_status?.approved || 0;
+      const approvedPct = totalDocs ? Math.round((approvedCount / totalDocs) * 100) : 0;
+      const ringCirc = 2 * Math.PI * 16;
+      const ringOffset = ringCirc - (approvedPct / 100) * ringCirc;
 
       return (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <MetricCard value={data.total_documents} label="Documents uploaded" sub={`${data.processed} processed`} />
-            <MetricCard value={data.pending_verification} label="Pending verification" />
+        <div className="space-y-6 animate-in">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">Operations Overview</h2>
+              <p className="text-xs text-slate-500 mt-1">
+                {totalDocs} record(s) processed across RTCs, Sale Deeds, Registration Agreements &amp; Historical Registers.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 bg-white border border-slate-200/80 rounded-2xl px-4 py-2 shadow-soft">
+                <svg className="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
+                  <circle cx="20" cy="20" r="16" fill="none" stroke="#e2e8f0" strokeWidth="3.5" />
+                  <circle cx="20" cy="20" r="16" fill="none" stroke="#0b6e6e" strokeWidth="3.5" strokeLinecap="round"
+                    strokeDasharray={ringCirc} strokeDashoffset={ringOffset} />
+                </svg>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 tabular-nums leading-none">{approvedPct}% Verified</div>
+                  <div className="text-[11px] text-slate-500 mt-1">{approvedCount} of {totalDocs} approved</div>
+                </div>
+              </div>
+              <button onClick={onGoDocs}
+                className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-4 py-3 rounded-xl shadow-soft transition">
+                <Icon path={ICONS.upload} className="w-4 h-4" />
+                <span>Upload Records</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <MetricCard value={data.total_documents} label="Documents uploaded" sub={`${data.processed} processed`} icon={ICONS.docs} accent="bg-teal-50 text-teal-700" />
+            <MetricCard value={data.pending_verification} label="Pending verification" sub="Queued for officer review" icon={ICONS.alert} accent="bg-amber-50 text-amber-700" />
             <MetricCard value={pct(data.extraction_accuracy)} label="Extraction accuracy"
-              sub={data.accuracy_basis_fields ? `${data.accuracy_basis_fields} approved fields` : 'Needs approved records'} />
-            <MetricCard value={pct(data.avg_ocr_confidence)} label="Avg OCR confidence" />
-            <MetricCard value={fmtMs(data.avg_processing_ms)} label="Avg processing time" />
+              sub={data.accuracy_basis_fields ? `${data.accuracy_basis_fields} approved fields` : 'Approve records to measure'} icon={ICONS.check} accent="bg-emerald-50 text-emerald-700" />
+            <MetricCard value={pct(data.extraction_coverage)} label="Extraction coverage" sub="Required fields populated" icon={ICONS.layers} accent="bg-indigo-50 text-indigo-700" />
+            <MetricCard value={data.avg_cer != null ? `${(data.avg_cer * 100).toFixed(1)}%` : '–'} label="Avg CER / WER"
+              sub={data.avg_wer != null ? `WER ${(data.avg_wer * 100).toFixed(1)}% (approved)` : 'Needs approved records'} icon={ICONS.sparkle} accent="bg-purple-50 text-purple-700" />
+            <MetricCard value={pct(data.avg_ocr_confidence)} label="Avg OCR confidence" sub="Across processed scans" icon={ICONS.eye} accent="bg-sky-50 text-sky-700" />
+            <MetricCard value={fmtMs(data.avg_processing_ms)} label="Avg processing time" sub="End-to-end OCR + validation" icon={ICONS.clock} accent="bg-slate-100 text-slate-700" />
             <MetricCard value={data.avg_corrections_per_doc ?? 0} label="Review effort"
-              sub={`${data.total_corrections || 0} total edits${data.field_edit_rate != null ? ` (${pct(data.field_edit_rate)})` : ''}`} />
+              sub={`${data.total_corrections || 0} total edits${data.field_edit_rate != null ? ` (${pct(data.field_edit_rate)})` : ''}`} icon={ICONS.shield} accent="bg-rose-50 text-rose-700" />
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-              <h3 className="text-base font-serif font-semibold mb-3">Validation status</h3>
-              <table className="w-full text-sm">
-                <tbody>
-                  {Object.entries(data.by_status || {}).length ? (
-                    Object.entries(data.by_status).map(([s, n]) => (
-                      <tr key={s} className="border-b border-slate-100 last:border-0">
-                        <td className="py-2"><StatusChip status={s} /></td>
-                        <td className="py-2 text-right font-medium tabular-nums">{n}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr><td className="py-2 text-slate-400">No documents yet. Upload one under Documents.</td></tr>
-                  )}
-                </tbody>
-              </table>
+          <div className="grid lg:grid-cols-3 gap-4">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft">
+              <h3 className="text-sm font-serif font-bold text-slate-900 mb-3.5">Records by document type</h3>
+              {byType.length ? (
+                <div className="space-y-3">
+                  {byType.map(([t, n]) => {
+                    const w = totalDocs ? Math.max(8, Math.round((n / totalDocs) * 100)) : 0;
+                    return (
+                      <div key={t} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <DocTypeChip type={t} />
+                          <span className="font-semibold text-slate-800 tabular-nums">{n} <span className="text-slate-400 font-normal">({Math.round((n / (totalDocs || 1)) * 100)}%)</span></span>
+                        </div>
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${DOC_TYPE_BARS[t] || 'bg-slate-500'}`} style={{ width: `${w}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">No documents uploaded yet.</p>
+              )}
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-              <h3 className="text-base font-serif font-semibold mb-3">Validation issues by rule</h3>
-              <table className="w-full text-sm">
-                <tbody>
-                  {errs.length ? (
-                    errs.map(([r, n]) => (
-                      <tr key={r} className="border-b border-slate-100 last:border-0">
-                        <td className="py-2 font-mono text-xs text-slate-700">{r}</td>
-                        <td className="py-2 text-right font-medium tabular-nums">{n}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr><td className="py-2 text-slate-400">No validation issues recorded.</td></tr>
-                  )}
-                </tbody>
-              </table>
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft">
+              <h3 className="text-sm font-serif font-bold text-slate-900 mb-3.5">Validation pipeline status</h3>
+              <div className="space-y-2.5">
+                {Object.entries(data.by_status || {}).length ? (
+                  Object.entries(data.by_status).sort((a, b) => b[1] - a[1]).map(([s, n]) => (
+                    <div key={s} className="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+                      <StatusChip status={s} />
+                      <div className="flex items-center gap-2">
+                        <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-brand-600 rounded-full" style={{ width: `${totalDocs ? (n / totalDocs) * 100 : 0}%` }} />
+                        </div>
+                        <span className="text-xs font-semibold tabular-nums w-6 text-right">{n}</span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-400">No documents yet. Upload one under Documents.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft">
+              <h3 className="text-sm font-serif font-bold text-slate-900 mb-3.5">Validation issues by rule</h3>
+              <div className="space-y-2.5">
+                {errs.length ? (
+                  errs.slice(0, 6).map(([r, n]) => (
+                    <div key={r} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-mono text-[11px] text-slate-700">{r}</span>
+                        <span className="font-semibold tabular-nums text-slate-900">{n}</span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.max(8, (n / maxErr) * 100)}%` }} />
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-emerald-700">No validation issues recorded.</p>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-            <h3 className="text-base font-serif font-semibold mb-3">Digitization progress by state and district</h3>
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft">
+            <h3 className="text-sm font-serif font-bold text-slate-900 mb-3.5">Digitization progress by state &amp; district</h3>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
-                    <th className="pb-2">State</th>
-                    <th className="pb-2">District</th>
-                    <th className="pb-2">Approved</th>
-                    <th className="pb-2 w-1/3">Progress</th>
+                  <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                    <th className="pb-2.5">State</th>
+                    <th className="pb-2.5">District</th>
+                    <th className="pb-2.5">Approved</th>
+                    <th className="pb-2.5 w-2/5">Completion</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(data.progress || []).length ? (
-                    data.progress.map((p, i) => (
-                      <tr key={i} className="border-b border-slate-100 last:border-0">
-                        <td className="py-2.5">{p.state}</td>
-                        <td className="py-2.5">{p.district}</td>
-                        <td className="py-2.5 tabular-nums">{p.approved} / {p.total}</td>
-                        <td className="py-2.5">
-                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-brand-600" style={{ width: `${p.total ? (100 * p.approved) / p.total : 0}%` }} />
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                    data.progress.map((p, i) => {
+                      const ratio = p.total ? Math.round((100 * p.approved) / p.total) : 0;
+                      return (
+                        <tr key={i} className="border-b border-slate-100 last:border-0">
+                          <td className="py-2.5 font-medium text-slate-800">{p.state}</td>
+                          <td className="py-2.5 text-slate-600">{p.district}</td>
+                          <td className="py-2.5 tabular-nums font-medium">{p.approved} / {p.total}</td>
+                          <td className="py-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div className="h-full bg-gradient-to-r from-brand-600 to-emerald-500 rounded-full transition-all" style={{ width: `${ratio}%` }} />
+                              </div>
+                              <span className="tabular-nums text-[11px] text-slate-500 w-9 text-right">{ratio}%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
-                    <tr><td colSpan="4" className="py-3 text-slate-400">Nothing to show yet.</td></tr>
+                    <tr><td colSpan="4" className="py-4 text-slate-400">Nothing to show yet.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -245,21 +519,24 @@
       );
     }
 
-    function DocumentsView({ apiFetch, apiJson, can, onOpenReview, onOpenDigital }) {
+    /* ---------- Documents View ---------- */
+    function DocumentsView({ apiFetch, apiJson, can, toast, onOpenReview, onOpenDigital }) {
       const [docs, setDocs] = useState([]);
       const [status, setStatus] = useState('');
+      const [docTypeFilter, setDocTypeFilter] = useState('');
       const [q, setQ] = useState('');
+      const [docTypeInput, setDocTypeInput] = useState('auto');
       const [stateInput, setStateInput] = useState('Karnataka');
       const [districtInput, setDistrictInput] = useState('');
-      const [upMsg, setUpMsg] = useState('');
-      const [upErr, setUpErr] = useState('');
+      const [selectedFiles, setSelectedFiles] = useState([]);
+      const [dragActive, setDragActive] = useState(false);
       const [uploading, setUploading] = useState(false);
       const fileRef = useRef(null);
 
       const load = useCallback(async () => {
-        const list = await apiJson(`/documents?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
+        const list = await apiJson(`/documents?status=${encodeURIComponent(status)}&doc_type=${encodeURIComponent(docTypeFilter)}&q=${encodeURIComponent(q)}`);
         setDocs(list);
-      }, [apiJson, status, q]);
+      }, [apiJson, status, docTypeFilter, q]);
 
       useEffect(() => {
         load().catch(() => {});
@@ -271,39 +548,51 @@
         return () => clearInterval(id);
       }, [docs, load]);
 
+      const pickFiles = (fileList) => {
+        const arr = [...(fileList || [])];
+        if (arr.length) setSelectedFiles(arr);
+      };
+
+      const handleDrop = (e) => {
+        e.preventDefault();
+        setDragActive(false);
+        pickFiles(e.dataTransfer?.files);
+      };
+
       const handleUpload = async () => {
-        const files = [...(fileRef.current?.files || [])];
+        const files = selectedFiles.length ? selectedFiles : [...(fileRef.current?.files || [])];
         if (!files.length) {
-          setUpErr('Choose at least one PDF or image file.');
+          toast('Choose or drop at least one PDF or image scan.', 'error');
           return;
         }
-        setUpMsg('');
-        setUpErr('');
         setUploading(true);
-        const msgs = [];
-        const errs = [];
+        let ok = 0;
+        let fail = 0;
         for (const f of files) {
           const fd = new FormData();
           fd.append('file', f);
+          fd.append('document_type', docTypeInput);
           fd.append('state', stateInput);
           fd.append('district', districtInput);
           try {
             const r = await apiJson('/documents', { method: 'POST', body: fd });
-            msgs.push(`${f.name}: ${r.duplicate ? `already uploaded as #${r.id}` : `queued as #${r.id}`}`);
+            ok++;
+            if (r.duplicate) toast(`${f.name} already exists as #${r.id}`);
           } catch (e) {
-            errs.push(`${f.name}: ${e.message}`);
+            fail++;
+            toast(`${f.name}: ${e.message}`, 'error');
           }
         }
+        if (ok && !fail) toast(`Uploaded ${ok} document(s) for AI digitization.`);
         if (fileRef.current) fileRef.current.value = '';
-        setUpMsg(msgs.join(' · '));
-        setUpErr(errs.join(' · '));
+        setSelectedFiles([]);
         setUploading(false);
         load().catch(() => {});
       };
 
       const handleExport = async (format) => {
         try {
-          const res = await apiFetch(`/documents/export?format=${format}&status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
+          const res = await apiFetch(`/documents/export?format=${format}&status=${encodeURIComponent(status)}&doc_type=${encodeURIComponent(docTypeFilter)}&q=${encodeURIComponent(q)}`);
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -311,124 +600,228 @@
           a.download = `land_records.${format}`;
           a.click();
           URL.revokeObjectURL(url);
+          toast(`Exported filtered records as ${format.toUpperCase()}.`);
         } catch (e) {
-          setUpErr(`Export failed: ${e.message}`);
+          toast(`Export failed: ${e.message}`, 'error');
+        }
+      };
+
+      const handleDelete = async (e, d) => {
+        e.stopPropagation();
+        if (!window.confirm(`Delete document #${d.id} (${d.filename})? This cannot be undone.`)) return;
+        try {
+          await apiJson(`/documents/${d.id}`, { method: 'DELETE' });
+          setDocs((prev) => prev.filter((x) => x.id !== d.id));
+          toast(`Deleted document #${d.id}.`);
+        } catch (err) {
+          toast(`Delete failed: ${err.message}`, 'error');
         }
       };
 
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 animate-in">
           {can('admin', 'operator', 'verifier') && (
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
-              <h3 className="text-base font-serif font-semibold">Upload scanned RTC / land records</h3>
-              <div className="grid sm:grid-cols-4 gap-3 items-end">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Scanned image or PDF</label>
-                  <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" multiple
-                    className="w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-brand-50 file:text-brand-700 file:font-medium hover:file:bg-brand-100 border border-slate-300 rounded-lg p-1 bg-slate-50" />
-                </div>
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">State</label>
-                  <input value={stateInput} onChange={(e) => setStateInput(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
+                  <h3 className="text-base font-serif font-bold text-slate-900">Upload Land Records for AI Digitization</h3>
+                  <p className="text-xs text-slate-500">Supports Karnataka RTC / Pahani, Sale Deeds, Registration Agreements &amp; Historical Archival Registers.</p>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">District (optional)</label>
-                  <input value={districtInput} onChange={(e) => setDistrictInput(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-800 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-full">
+                  <Icon path={ICONS.sparkle} className="w-3.5 h-3.5" /> Auto-detects type &amp; script
+                </span>
               </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                <button onClick={handleUpload} disabled={uploading}
-                  className="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
-                  {uploading ? 'Uploading…' : 'Upload and process'}
-                </button>
-                {upMsg && <span className="text-xs text-emerald-700">{upMsg}</span>}
-                {upErr && <span className="text-xs text-rose-600">{upErr}</span>}
+
+              <div className="grid lg:grid-cols-12 gap-4 items-stretch">
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={handleDrop}
+                  onClick={() => fileRef.current?.click()}
+                  className={`lg:col-span-6 cursor-pointer rounded-xl border-2 border-dashed p-4 flex flex-col items-center justify-center text-center transition ${
+                    dragActive ? 'border-brand-500 bg-brand-50/70' : 'border-slate-300 bg-slate-50/60 hover:border-brand-400 hover:bg-brand-50/30'
+                  }`}>
+                  <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" multiple className="hidden"
+                    onChange={(e) => pickFiles(e.target.files)} />
+                  <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center mb-2">
+                    <Icon path={ICONS.upload} className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs font-semibold text-slate-800">
+                    {selectedFiles.length ? `${selectedFiles.length} file(s) ready to upload` : 'Drop scanned PDF / images here, or click to browse'}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">PDF, PNG, JPG, TIFF up to 25 MB</div>
+                  {selectedFiles.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-1.5 mt-2.5">
+                      {selectedFiles.map((f, i) => (
+                        <span key={i} className="inline-flex items-center gap-1 text-[11px] bg-white border border-brand-200 text-brand-800 px-2 py-0.5 rounded-md max-w-[200px] truncate">
+                          {f.name} <span className="text-slate-400">({fmtBytes(f.size)})</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="lg:col-span-6 flex flex-col justify-between gap-3">
+                  <div className="grid sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Document type</label>
+                      <select value={docTypeInput} onChange={(e) => setDocTypeInput(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                        <option value="auto">Auto-detect</option>
+                        <option value="rtc">RTC / Pahani</option>
+                        <option value="sale_deed">Sale Deed</option>
+                        <option value="registration_agreement">Registration Agreement</option>
+                        <option value="historical_register">Historical Register</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">State</label>
+                      <input value={stateInput} onChange={(e) => setStateInput(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">District (optional)</label>
+                      <input value={districtInput} onChange={(e) => setDistrictInput(e.target.value)} placeholder="Auto-filled from OCR"
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    {selectedFiles.length > 0 && (
+                      <button type="button" onClick={() => { setSelectedFiles([]); if (fileRef.current) fileRef.current.value = ''; }}
+                        className="text-xs text-slate-500 hover:text-slate-800 px-3 py-2">
+                        Clear
+                      </button>
+                    )}
+                    <button onClick={handleUpload} disabled={uploading}
+                      className="inline-flex items-center gap-2 bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 disabled:opacity-50 text-white font-semibold py-2.5 px-5 rounded-xl text-xs shadow-sm transition">
+                      <Icon path={ICONS.sparkle} className="w-4 h-4" />
+                      <span>{uploading ? 'Uploading & Digitizing…' : 'Upload & Process'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           )}
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
-            <div className="flex flex-wrap gap-3 items-end justify-between">
-              <div className="flex flex-wrap gap-3 flex-1 min-w-[260px]">
-                <div className="w-44">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Status</label>
-                  <select value={status} onChange={(e) => setStatus(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
-                    <option value="">All statuses</option>
-                    <option value="needs_review">needs_review</option>
-                    <option value="validated">validated</option>
-                    <option value="approved">approved</option>
-                    <option value="rejected">rejected</option>
-                    <option value="failed">failed</option>
-                    <option value="processing">processing</option>
-                  </select>
-                </div>
-                <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Search records (owner, survey no, village, district, filename)</label>
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Ramesh, 45/2, Yelahanka…"
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
-                </div>
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  ['', 'All Records'],
+                  ['rtc', 'RTC / Pahani'],
+                  ['sale_deed', 'Sale Deeds'],
+                  ['registration_agreement', 'Reg. Agreements'],
+                  ['historical_register', 'Historical'],
+                ].map(([val, lbl]) => (
+                  <button key={val} onClick={() => setDocTypeFilter(val)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                      docTypeFilter === val
+                        ? 'bg-brand-700 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}>
+                    {lbl}
+                  </button>
+                ))}
               </div>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
                 <button onClick={() => handleExport('csv')}
-                  className="border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-3 rounded-lg text-xs transition">
-                  Export CSV
+                  className="inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs transition">
+                  <Icon path={ICONS.download} className="w-3.5 h-3.5" /> CSV
                 </button>
                 <button onClick={() => handleExport('json')}
-                  className="border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-3 rounded-lg text-xs transition">
-                  Export JSON
+                  className="inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs transition">
+                  <Icon path={ICONS.download} className="w-3.5 h-3.5" /> JSON
                 </button>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
-                    <th className="py-2 pr-3">#</th>
-                    <th className="py-2 pr-3">File</th>
-                    <th className="py-2 pr-3">Survey No.</th>
-                    <th className="py-2 pr-3">Owner</th>
-                    <th className="py-2 pr-3">Village / District</th>
-                    <th className="py-2 pr-3">Status</th>
-                    <th className="py-2 pr-3">OCR</th>
-                    <th className="py-2 pr-3">Time</th>
-                    <th className="py-2 pr-3">To check</th>
-                    <th className="py-2 text-right">Digital</th>
+            <div className="flex flex-wrap gap-3 items-center">
+              <div className="relative flex-1 min-w-[240px]">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <Icon path={ICONS.search} className="w-4 h-4" />
+                </span>
+                <input value={q} onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search by landowner, seller, buyer, survey no, village, district, or filename…"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-9 pr-3 py-2 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+              </div>
+              <select value={status} onChange={(e) => setStatus(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                <option value="">All statuses</option>
+                <option value="needs_review">Needs review</option>
+                <option value="validated">Validated</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="failed">Failed</option>
+                <option value="processing">Processing</option>
+              </select>
+              <span className="text-xs text-slate-400 tabular-nums">{docs.length} record(s)</span>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+              <table className="w-full table-fixed text-xs">
+                <thead className="bg-slate-50/90">
+                  <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th className="py-2.5 pl-3 pr-2 w-10">#</th>
+                    <th className="py-2.5 pr-2 w-32">Type</th>
+                    <th className="py-2.5 pr-2 w-[17%]">File</th>
+                    <th className="py-2.5 pr-2 w-20">Survey</th>
+                    <th className="py-2.5 pr-2 w-[17%]">Owner / Buyer</th>
+                    <th className="py-2.5 pr-2 w-[14%]">Location</th>
+                    <th className="py-2.5 pr-2 w-28">Status</th>
+                    <th className="py-2.5 pr-2 w-24">OCR / Time</th>
+                    <th className="py-2.5 pr-2 w-16">Checks</th>
+                    <th className="py-2.5 pr-3 text-right w-40">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {docs.length ? (
-                    docs.map((d) => (
-                      <tr key={d.id} onClick={() => onOpenReview(d.id)}
-                        className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition">
-                        <td className="py-2.5 pr-3 text-slate-500 tabular-nums">{d.id}</td>
-                        <td className="py-2.5 pr-3 font-medium text-slate-800">{d.filename}</td>
-                        <td className="py-2.5 pr-3 font-mono text-xs">{d.summary?.survey_number || '–'}</td>
-                        <td className="py-2.5 pr-3">{d.summary?.owner_name || '–'}</td>
-                        <td className="py-2.5 pr-3 text-slate-600">
-                          {[d.summary?.village, d.district].filter(Boolean).join(', ') || '–'}
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <StatusChip status={d.status} />
-                          {d.error && <div className="text-xs text-rose-600 mt-0.5">{d.error}</div>}
-                        </td>
-                        <td className="py-2.5 pr-3 tabular-nums">{pct(d.ocr_confidence)}</td>
-                        <td className="py-2.5 pr-3 tabular-nums text-xs text-slate-500">{fmtMs(d.processing_ms)}</td>
-                        <td className="py-2.5 pr-3 text-xs text-slate-600">{d.uncertain_fields} fields, {d.issue_count} issues</td>
-                        <td className="py-2.5 text-right whitespace-nowrap">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); onOpenDigital(d.id); }}
-                            className="bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-medium px-2.5 py-1 rounded-md transition">
-                            Digital RTC
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    docs.map((d) => {
+                      const loc = [d.summary?.village, d.district].filter(Boolean).join(', ');
+                      return (
+                        <tr key={d.id} onClick={() => onOpenReview(d.id)}
+                          className="hover:bg-brand-50/35 cursor-pointer transition">
+                          <td className="py-2.5 pl-3 pr-2 text-slate-400 font-mono tabular-nums">{d.id}</td>
+                          <td className="py-2.5 pr-2"><DocTypeChip type={d.document_type} /></td>
+                          <td className="py-2.5 pr-2 font-semibold text-slate-800 truncate" title={d.filename}>{d.filename}</td>
+                          <td className="py-2.5 pr-2 font-mono text-slate-700 truncate" title={d.summary?.survey_number || ''}>{d.summary?.survey_number || '–'}</td>
+                          <td className="py-2.5 pr-2 text-slate-800 truncate" title={d.summary?.owner_name || ''}>{d.summary?.owner_name || '–'}</td>
+                          <td className="py-2.5 pr-2 text-slate-600 truncate" title={loc}>{loc || '–'}</td>
+                          <td className="py-2.5 pr-2">
+                            <StatusChip status={d.status} />
+                            {d.error && <div className="text-[11px] text-rose-600 mt-0.5 truncate" title={d.error}>{d.error}</div>}
+                          </td>
+                          <td className="py-2.5 pr-2 tabular-nums whitespace-nowrap">
+                            <span className="font-semibold text-slate-800">{pct(d.ocr_confidence)}</span>
+                            <span className="text-slate-400"> · {fmtMs(d.processing_ms)}</span>
+                          </td>
+                          <td className="py-2.5 pr-2 text-slate-600 whitespace-nowrap font-mono text-[11px]"
+                            title={`${d.uncertain_fields} uncertain fields, ${d.issue_count} validation issues`}>
+                            {d.uncertain_fields}f·{d.issue_count}i
+                          </td>
+                          <td className="py-2.5 pr-3 text-right whitespace-nowrap space-x-1.5">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); onOpenDigital(d.id); }}
+                              className="inline-flex items-center gap-1 bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">
+                              Digital
+                            </button>
+                            {can('admin', 'verifier') && (
+                              <button
+                                onClick={(e) => handleDelete(e, d)}
+                                title="Delete document"
+                                className="inline-flex items-center bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold px-2 py-1 rounded-lg transition">
+                                <Icon path={ICONS.trash} className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
-                    <tr><td colSpan="10" className="py-6 text-center text-slate-400">No documents match. Upload a scan to get started.</td></tr>
+                    <tr>
+                      <td colSpan="10" className="py-10 text-center text-slate-400">
+                        No documents match your filter. Upload a scan above to get started.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
@@ -438,11 +831,13 @@
       );
     }
 
-    function ReviewView({ docId, apiFetch, apiJson, can, onBack, onOpenDigital }) {
+    /* ---------- Review View ---------- */
+    function ReviewView({ docId, apiFetch, apiJson, can, toast, onBack, onOpenDigital }) {
       const [doc, setDoc] = useState(null);
       const [history, setHistory] = useState({ corrections: [], events: [] });
       const [values, setValues] = useState({});
       const [imgUrl, setImgUrl] = useState('');
+      const [zoom, setZoom] = useState(1);
       const [activeBox, setActiveBox] = useState(null);
       const [msg, setMsg] = useState('');
       const [busy, setBusy] = useState(false);
@@ -491,7 +886,15 @@
 
       if (!doc) return <p className="text-slate-500 text-sm">Loading document…</p>;
       if (['queued', 'processing'].includes(doc.status)) {
-        return <p className="text-slate-600 text-sm">Processing {doc.filename}…</p>;
+        return (
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2 shadow-soft">
+            <div className="w-10 h-10 rounded-full bg-sky-50 text-sky-600 mx-auto flex items-center justify-center animate-spin">
+              <Icon path={ICONS.refresh} className="w-5 h-5" />
+            </div>
+            <div className="font-serif font-bold text-slate-900">Processing {doc.filename}…</div>
+            <p className="text-xs text-slate-500">Running preprocessing, multi-script OCR, Vision AI fallback, and validation.</p>
+          </div>
+        );
       }
 
       const canEdit = can('admin', 'verifier') && doc.status !== 'approved';
@@ -503,148 +906,205 @@
           body: JSON.stringify({ fields: values }),
         });
 
-      const runAction = async (fn, redirectBack = false) => {
+      const runAction = async (fn, successMsg, redirectBack = false) => {
         setMsg('');
         setBusy(true);
         try {
           await fn();
+          if (successMsg) toast(successMsg);
           if (redirectBack) onBack();
           else await load();
         } catch (e) {
           setMsg(e.message);
+          toast(e.message, 'error');
         } finally {
           setBusy(false);
         }
       };
 
       return (
-        <div className="space-y-4">
+        <div className="space-y-4 animate-in">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <button onClick={onBack} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
-              ← Back to documents
+            <button onClick={onBack}
+              className="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-soft transition">
+              <Icon path={ICONS.arrowLeft} className="w-3.5 h-3.5" /> Back to documents
             </button>
-            <button onClick={() => onOpenDigital(docId)} className="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-1.5 rounded-lg shadow-sm transition">
-              Open Interactive Digital Record →
+            <button onClick={() => onOpenDigital(docId)}
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+              <Icon path={ICONS.sparkle} className="w-3.5 h-3.5" /> Open Interactive Digital Record →
             </button>
           </div>
 
           <div className="grid lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-slate-500">Original / preprocessed scan</span>
-                <span className="text-xs text-slate-400">Click any field to locate on scan</span>
+            <div className="lg:col-span-6 bg-white border border-slate-200/80 rounded-2xl p-4 shadow-soft">
+              <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+                <span className="text-xs font-semibold text-slate-700">Source Scan Inspector</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] text-slate-400 mr-1">Zoom:</span>
+                  {[1, 1.5, 2].map((z) => (
+                    <button key={z} onClick={() => { setZoom(z); setActiveBox(null); }}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${
+                        zoom === z ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}>
+                      {z === 1 ? 'Fit' : `${z * 100}%`}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div ref={wrapRef} className="relative overflow-auto max-h-[78vh] border border-slate-200 rounded-lg bg-white">
+              <div ref={wrapRef} className="relative overflow-auto max-h-[78vh] border border-slate-200 rounded-xl bg-slate-50">
                 {imgUrl ? (
-                  <img ref={imgRef} src={imgUrl} alt={`Scanned record ${doc.filename}`} className="block w-full" />
+                  <div className="relative inline-block" style={{ width: `${zoom * 100}%` }}>
+                    <img ref={imgRef} src={imgUrl} alt={`Scanned record ${doc.filename}`} className="block w-full" />
+                    {activeBox && (
+                      <div className="absolute border-2 border-brand-600 bg-brand-500/20 pointer-events-none rounded-sm"
+                        style={{ left: activeBox.left, top: activeBox.top, width: activeBox.width, height: activeBox.height }} />
+                    )}
+                  </div>
                 ) : (
-                  <div className="p-10 text-center text-slate-400 text-sm">Preview unavailable</div>
-                )}
-                {activeBox && (
-                  <div className="absolute border-2 border-brand-600 bg-brand-600/15 pointer-events-none rounded-sm"
-                    style={{ left: activeBox.left, top: activeBox.top, width: activeBox.width, height: activeBox.height }} />
+                  <div className="p-12 text-center text-slate-400 text-sm">Preview unavailable</div>
                 )}
               </div>
             </div>
 
             <div className="lg:col-span-6 space-y-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-lg font-serif font-semibold">{doc.filename}</h2>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-serif font-bold text-slate-900 truncate" title={doc.filename}>{doc.filename}</h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1.5">
+                      <DocTypeChip type={doc.document_type} />
                       <StatusChip status={doc.status} />
-                      <span>OCR {pct(doc.ocr_confidence)}</span>
-                      <span>· {doc.pages} page(s)</span>
-                      <span>· {fmtMs(doc.processing_ms)}</span>
+                      <span className="font-mono text-[11px] bg-slate-100 px-2 py-0.5 rounded-md">OCR {pct(doc.ocr_confidence)}</span>
+                      <span className="text-[11px]">· {doc.pages} page(s)</span>
+                      <span className="text-[11px]">· {fmtMs(doc.processing_ms)}</span>
                     </div>
                   </div>
                 </div>
                 {doc.issues?.length ? (
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 pt-1">
                     {doc.issues.map((i, idx) => (
-                      <div key={idx} className={`text-xs px-3 py-2 rounded-r-md border-l-4 bg-slate-50 ${i.severity === 'error' ? 'border-rose-500 text-rose-800' : 'border-amber-500 text-amber-800'}`}>
-                        <b className="uppercase">{i.severity}</b> ({i.rule}): {i.message}
+                      <div key={idx} className={`text-xs px-3 py-2 rounded-xl border flex items-start gap-2 ${
+                        i.severity === 'error' ? 'bg-rose-50/70 border-rose-200 text-rose-800' : 'bg-amber-50/70 border-amber-200 text-amber-900'
+                      }`}>
+                        <Icon path={ICONS.alert} className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span><b className="uppercase">{i.severity}</b> ({i.rule}): {i.message}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-emerald-700">No validation issues.</p>
+                  <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                    <Icon path={ICONS.check} className="w-4 h-4" /> All validation rules passed.
+                  </div>
                 )}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
-                <h3 className="text-sm font-semibold text-slate-700">Extracted fields</h3>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft space-y-3.5">
+                <h3 className="text-sm font-serif font-bold text-slate-900">Extracted Fields</h3>
                 {doc.fields?.length ? (
                   <div className="space-y-2.5">
-                    {doc.fields.map((f) => (
-                      <div key={f.key} className="grid grid-cols-12 gap-2 items-center">
-                        <label htmlFor={`f_${f.key}`} className="col-span-4 text-xs text-slate-600 font-medium">
-                          {f.title}
-                        </label>
-                        <input
-                          id={`f_${f.key}`}
-                          value={values[f.key] ?? ''}
-                          readOnly={!canEdit}
-                          onFocus={() => highlightField(f.key)}
-                          onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                          className={`col-span-6 rounded-md border px-2.5 py-1.5 text-sm ${
-                            f.uncertain ? 'border-amber-400 bg-amber-50/40' : f.corrected ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-300 bg-slate-50'
-                          }`}
-                        />
-                        <div className="col-span-2" title={`Confidence ${pct(f.confidence)} (${f.source})`}>
-                          <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                            <div className="h-full bg-brand-600" style={{ width: `${Math.round(f.confidence * 100)}%` }} />
+                    {doc.fields.map((f) => {
+                      const sug = doc.suggestions?.[f.key];
+                      const firstSug = Array.isArray(sug) ? sug[0] : sug;
+                      const sugVal = firstSug?.value || firstSug?.suggested;
+                      return (
+                        <div key={f.key} className="space-y-1">
+                          <div className="grid grid-cols-12 gap-2 items-center">
+                            <label htmlFor={`f_${f.key}`} className="col-span-4 text-xs text-slate-600 font-semibold">
+                              {f.title}
+                            </label>
+                            <input
+                              id={`f_${f.key}`}
+                              value={values[f.key] ?? ''}
+                              readOnly={!canEdit}
+                              onFocus={() => highlightField(f.key)}
+                              onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                              className={`col-span-6 rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30 ${
+                                f.uncertain ? 'border-amber-400 bg-amber-50/50' : f.corrected ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/80 focus:bg-white'
+                              }`}
+                            />
+                            <div className="col-span-2" title={`Confidence ${pct(f.confidence)} (${f.source})`}>
+                              <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div className="h-full bg-brand-600 rounded-full" style={{ width: `${Math.round(f.confidence * 100)}%` }} />
+                              </div>
+                              <div className="text-[10px] text-slate-500 mt-0.5 flex justify-between font-mono">
+                                <span>{pct(f.confidence)}</span>
+                                <span className="truncate">{f.source}</span>
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5 flex justify-between">
-                            <span>{pct(f.confidence)}</span>
-                            <span className="truncate">{f.source}</span>
-                          </div>
+                          {canEdit && sugVal && sugVal !== values[f.key] && (
+                            <div className="grid grid-cols-12 gap-2">
+                              <div className="col-span-4" />
+                              <div className="col-span-8 flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setValues((v) => ({ ...v, [f.key]: sugVal }))}
+                                  className="inline-flex items-center gap-1.5 text-[11px] bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-full px-2.5 py-0.5 transition"
+                                  title={firstSug.reason}>
+                                  <span>Suggestion: <b className="font-mono">{sugVal}</b></span>
+                                  <span className="text-sky-600 font-semibold">(Apply)</span>
+                                </button>
+                                <span className="text-[11px] text-slate-400">{firstSug.reason}</span>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">No fields were extracted. Check scan quality or add labels in config/schema.yaml.</p>
+                  <p className="text-xs text-slate-500">No fields were extracted. Click Reprocess or check scan quality.</p>
                 )}
-                <p className="text-xs text-slate-400">Amber fields have low confidence and need verification. Green fields were human-corrected.</p>
-                {canEdit && (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <button disabled={busy} onClick={() => runAction(saveFields)}
-                      className="border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-lg">
-                      Save changes
+                <p className="text-[11px] text-slate-400">Amber fields have low confidence and need verification. Green fields were human-corrected.</p>
+                {can('admin', 'verifier') && (
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                    {canEdit && (
+                      <>
+                        <button disabled={busy} onClick={() => runAction(saveFields, 'Saved field edits.')}
+                          className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                          Save changes
+                        </button>
+                        <button disabled={busy} onClick={() => runAction(async () => { await saveFields(); await apiJson(`/documents/${docId}/approve`, { method: 'POST' }); }, 'Record approved and locked.')}
+                          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+                          <Icon path={ICONS.check} className="w-3.5 h-3.5" /> Approve record
+                        </button>
+                        <button disabled={busy} onClick={() => runAction(() => apiJson(`/documents/${docId}/reject`, { method: 'POST' }), 'Record rejected.', true)}
+                          className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                          Reject
+                        </button>
+                      </>
+                    )}
+                    <button disabled={busy} onClick={() => runAction(() => apiJson(`/documents/${docId}/reprocess`, { method: 'POST' }), 'Queued for reprocessing.')}
+                      className="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                      <Icon path={ICONS.refresh} className="w-3.5 h-3.5" /> Reprocess
                     </button>
-                    <button disabled={busy} onClick={() => runAction(async () => { await saveFields(); await apiJson(`/documents/${docId}/approve`, { method: 'POST' }); })}
-                      className="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
-                      Approve record
-                    </button>
-                    <button disabled={busy} onClick={() => runAction(() => apiJson(`/documents/${docId}/reject`, { method: 'POST' }), true)}
-                      className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
-                      Reject
-                    </button>
-                    <button disabled={busy} onClick={() => runAction(() => apiJson(`/documents/${docId}/reprocess`, { method: 'POST' }))}
-                      className="border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg">
-                      Reprocess
+                    <button disabled={busy} onClick={() => {
+                      if (window.confirm(`Delete document #${docId} (${doc.filename})? This cannot be undone.`)) {
+                        runAction(() => apiJson(`/documents/${docId}`, { method: 'DELETE' }), `Deleted document #${docId}.`, true);
+                      }
+                    }}
+                      className="ml-auto inline-flex items-center gap-1.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                      <Icon path={ICONS.trash} className="w-3.5 h-3.5" /> Delete
                     </button>
                   </div>
                 )}
                 {msg && <p className="text-xs text-rose-600" role="alert">{msg}</p>}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2">
-                <h3 className="text-sm font-semibold text-slate-700">Correction history ({history.corrections?.length || 0})</h3>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft space-y-2.5">
+                <h3 className="text-sm font-serif font-bold text-slate-900">Correction history ({history.corrections?.length || 0})</h3>
                 {history.corrections?.length ? (
                   <div className="space-y-2 max-h-52 overflow-auto">
                     {history.corrections.map((c) => (
-                      <div key={c.id} className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                      <div key={c.id} className="text-xs bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
                         <div className="flex justify-between text-slate-500">
                           <span className="font-semibold text-slate-700">{c.title}</span>
-                          <span>{c.user} · {(c.ts || '').slice(0, 19).replace('T', ' ')}</span>
+                          <span className="font-mono text-[11px]">{c.user} · {(c.ts || '').slice(0, 19).replace('T', ' ')}</span>
                         </div>
                         <div className="mt-1">
                           <span className="line-through text-rose-600">{c.ocr_value || '(empty)'}</span>
                           <span className="mx-1.5 text-slate-400">→</span>
-                          <span className="font-medium text-emerald-700">{c.corrected_value || '(empty)'}</span>
+                          <span className="font-semibold text-emerald-700">{c.corrected_value || '(empty)'}</span>
                         </div>
                       </div>
                     ))}
@@ -654,9 +1114,9 @@
                 )}
               </div>
 
-              <details className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-                <summary className="text-sm font-medium text-slate-700 cursor-pointer">Raw OCR text</summary>
-                <pre className="mt-2 text-xs bg-slate-50 p-3 rounded-lg overflow-auto max-h-56 whitespace-pre-wrap">{doc.raw_text}</pre>
+              <details className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-soft">
+                <summary className="text-xs font-semibold text-slate-700 cursor-pointer">Raw OCR text</summary>
+                <pre className="mt-2.5 text-[11px] font-mono bg-slate-50 p-3 rounded-xl overflow-auto max-h-56 whitespace-pre-wrap border border-slate-200/70">{doc.raw_text}</pre>
               </details>
             </div>
           </div>
@@ -664,11 +1124,24 @@
       );
     }
 
+    /* ---------- Digital Record View ---------- */
     const DIGITAL_SECTIONS = [
       { title: 'Location Hierarchy', keys: ['district', 'tehsil', 'village'] },
       { title: 'Parcel & Survey Identity', keys: ['survey_number', 'khata_number', 'khasra_number', 'land_classification'] },
       { title: 'Ownership & Tenure', keys: ['owner_name', 'ownership_type'] },
       { title: 'Registration & Mutation Record', keys: ['registration_number', 'registration_date', 'mutation_number', 'mutation_date'] },
+    ];
+
+    const DEED_SECTIONS = [
+      { title: 'Parties to Ownership Transfer', keys: ['seller_name', 'buyer_name', 'owner_name', 'witness_names'] },
+      { title: 'Financial, Stamp Duty & Registration', keys: ['consideration_amount', 'stamp_duty', 'registration_number', 'registration_date', 'sub_registrar_office', 'book_volume_number'] },
+      { title: 'Parcel & Location Identity', keys: ['survey_number', 'khata_number', 'village', 'tehsil', 'district', 'land_classification'] },
+      { title: 'Property Boundaries & Schedule', keys: ['property_boundaries', 'ownership_type'] },
+    ];
+
+    const ARCHIVAL_SECTIONS = [
+      { title: 'Archival Register Header', keys: ['form_type', 'record_year', 'district', 'tehsil', 'village'] },
+      { title: 'Parcel & Holder Entries (Transcribe from Zoomed Scan)', keys: ['survey_number', 'owner_name', 'plot_area', 'land_classification', 'ownership_type', 'khata_number'] },
     ];
 
     const AREA_UNITS = [
@@ -680,7 +1153,7 @@
       ['kanal', 'Kanal'],
     ];
 
-    function DigitalRecordView({ docId, apiFetch, apiJson, can, onBack, onOpenReview }) {
+    function DigitalRecordView({ docId, apiFetch, apiJson, can, toast, onBack, onOpenReview }) {
       const [doc, setDoc] = useState(null);
       const [schema, setSchema] = useState([]);
       const [selectedKey, setSelectedKey] = useState(null);
@@ -689,9 +1162,9 @@
       const [areaUnit, setAreaUnit] = useState('acres_guntas');
       const [filter, setFilter] = useState('');
       const [showScan, setShowScan] = useState(true);
+      const [zoom, setZoom] = useState(1);
       const [imgUrl, setImgUrl] = useState('');
       const [activeBox, setActiveBox] = useState(null);
-      const [copied, setCopied] = useState('');
       const [err, setErr] = useState('');
       const [saving, setSaving] = useState(false);
       const imgRef = useRef(null);
@@ -735,8 +1208,7 @@
       const copyText = (label, text) => {
         if (!text) return;
         navigator.clipboard?.writeText(String(text));
-        setCopied(label);
-        setTimeout(() => setCopied(''), 1800);
+        toast(`Copied ${label} to clipboard.`);
       };
 
       const downloadJson = () => {
@@ -747,6 +1219,23 @@
         a.download = `digital_land_record_${doc.id}.json`;
         a.click();
         URL.revokeObjectURL(url);
+        toast('Downloaded Digital Record JSON.');
+      };
+
+      const downloadLadm = async () => {
+        try {
+          const ladm = await apiJson(`/documents/${docId}/ladm`);
+          const blob = new Blob([JSON.stringify(ladm, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ladm_iso19152_${doc.id}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('Exported ISO 19152:2012 LADM JSON.');
+        } catch (e) {
+          toast(`LADM export failed: ${e.message}`, 'error');
+        }
       };
 
       const canEdit = can('admin', 'verifier') && doc && doc.status !== 'approved';
@@ -761,9 +1250,11 @@
             body: JSON.stringify({ fields: { [key]: editDraft } }),
           });
           setEditingKey(null);
+          toast('Updated field value.');
           await load();
         } catch (e) {
           setErr(e.message);
+          toast(e.message, 'error');
         } finally {
           setSaving(false);
         }
@@ -783,57 +1274,76 @@
         : null;
 
       return (
-        <div className="space-y-4">
+        <div className="space-y-4 animate-in">
           <div className="no-print flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <button onClick={onBack} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
-                ← Documents
+              <button onClick={onBack} className="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-soft transition">
+                <Icon path={ICONS.arrowLeft} className="w-3.5 h-3.5" /> Documents
               </button>
-              <button onClick={() => onOpenReview(docId)} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
-                Switch to Review & Verify
+              <button onClick={() => onOpenReview(docId)} className="border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-soft transition">
+                Review &amp; Verify
               </button>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Highlight field in record…"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs w-48" />
-              <button onClick={() => setShowScan((s) => !s)} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">
-                {showScan ? 'Hide source scan' : 'Show source scan'}
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"><Icon path={ICONS.search} className="w-3.5 h-3.5" /></span>
+                <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Highlight field…"
+                  className="rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <button onClick={() => setShowScan((s) => !s)} className="border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                {showScan ? 'Hide scan' : 'Show scan'}
               </button>
-              <button onClick={downloadJson} className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">
-                Download JSON
+              <button onClick={downloadJson} className="inline-flex items-center gap-1 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                <Icon path={ICONS.download} className="w-3.5 h-3.5" /> JSON
               </button>
-              <button onClick={() => window.print()} className="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-sm">
-                Print / Save PDF
+              <button onClick={downloadLadm} className="inline-flex items-center gap-1 border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                <Icon path={ICONS.layers} className="w-3.5 h-3.5" /> ISO 19152 (LADM)
+              </button>
+              <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl shadow-sm transition">
+                <Icon path={ICONS.print} className="w-3.5 h-3.5" /> Print / PDF
               </button>
             </div>
           </div>
 
-          {copied && <div className="no-print text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">Copied {copied} to clipboard.</div>}
-          {err && <div className="no-print text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">{err}</div>}
+          {err && <div className="no-print text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">{err}</div>}
 
           <div className={`grid gap-5 items-start ${showScan ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
-            <div className={`${showScan ? 'lg:col-span-7' : 'max-w-4xl mx-auto w-full'} bg-white border-2 border-slate-300 rounded-xl shadow-sm overflow-hidden`}>
-              <div className="bg-gradient-to-r from-brand-800 to-brand-600 text-white px-6 py-5">
-                <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div className={`${showScan ? 'lg:col-span-7' : 'max-w-4xl mx-auto w-full'} bg-white border border-slate-200/90 rounded-2xl shadow-elevated overflow-hidden`}>
+              <div className={`text-white px-6 py-6 relative overflow-hidden bg-gradient-to-r ${
+                doc.document_type === 'sale_deed' ? 'from-indigo-950 via-indigo-900 to-indigo-700'
+                : doc.document_type === 'registration_agreement' ? 'from-purple-950 via-purple-900 to-purple-700'
+                : doc.document_type === 'historical_register' ? 'from-amber-950 via-amber-900 to-amber-700'
+                : 'from-brand-900 via-brand-800 to-teal-700'
+              }`}>
+                <div className="absolute inset-0 grid-pattern opacity-35 pointer-events-none" />
+                <div className="relative z-10 flex items-start justify-between gap-4 flex-wrap">
                   <div>
-                    <div className="text-[11px] uppercase tracking-widest text-teal-100 font-semibold">
-                      {(doc.state || 'Karnataka').toUpperCase()} · DIGITAL LAND RECORD (RTC / EXTRACT)
+                    <div className="text-[11px] uppercase tracking-widest text-white/75 font-semibold">
+                      {(doc.state || 'Karnataka').toUpperCase()} · {
+                        doc.document_type === 'sale_deed' ? 'DIGITAL SALE DEED & OWNERSHIP TRANSFER'
+                        : doc.document_type === 'registration_agreement' ? 'DIGITAL REGISTRATION AGREEMENT & TITLE RECORD'
+                        : doc.document_type === 'historical_register' ? 'HISTORICAL LAND REGISTER (ARCHIVAL RECORD)'
+                        : 'DIGITAL LAND RECORD (RTC / EXTRACT)'
+                      }
                     </div>
-                    <h2 className="text-2xl font-serif font-bold mt-1">
-                      {fieldMap.owner_name?.value || 'Unverified Land Record'}
+                    <h2 className="text-2xl font-serif font-bold mt-1.5">
+                      {doc.document_type === 'historical_register'
+                        ? (fieldMap.form_type?.value || 'Historical Land Register') + (fieldMap.record_year?.value ? ` (${fieldMap.record_year.value})` : '')
+                        : (fieldMap.owner_name?.value || fieldMap.buyer_name?.value || 'Unverified Land Record')}
                     </h2>
-                    <p className="text-xs text-teal-100 mt-1">
+                    <p className="text-xs text-white/80 mt-1.5">
                       Survey No. <span className="font-mono font-semibold text-white">{fieldMap.survey_number?.value || '–'}</span>
+                      {fieldMap.registration_number?.value && (<>{' · '}Doc No. <span className="font-mono font-semibold text-white">{fieldMap.registration_number.value}</span></>)}
                       {' · '}Village <span className="font-semibold text-white">{fieldMap.village?.value || '–'}</span>
                       {' · '}District <span className="font-semibold text-white">{fieldMap.district?.value || doc.district || '–'}</span>
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="inline-block bg-white/15 backdrop-blur px-3 py-1 rounded-md font-mono text-xs font-semibold">
+                    <div className="inline-block bg-white/15 backdrop-blur border border-white/20 px-3 py-1 rounded-lg font-mono text-xs font-semibold">
                       {recordCode}
                     </div>
                     <div className="mt-2">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         doc.status === 'approved' ? 'bg-emerald-400 text-emerald-950' : 'bg-amber-300 text-amber-950'
                       }`}>
                         {doc.status === 'approved' ? '✓ DIGITALLY VERIFIED' : `DRAFT · ${doc.status.replace('_', ' ').toUpperCase()}`}
@@ -844,19 +1354,41 @@
               </div>
 
               <div className="p-6 space-y-6">
-                <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-4 space-y-3">
+                {['sale_deed', 'registration_agreement'].includes(doc.document_type) && (
+                  <div className="rounded-xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 to-slate-50 p-4 space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-900">Ownership Transfer Summary</div>
+                    <div className="flex flex-wrap items-center gap-2.5 text-sm">
+                      <span className="bg-white border border-indigo-200 rounded-xl px-3.5 py-2 font-semibold text-slate-800 shadow-soft">
+                        <span className="text-[10px] uppercase text-slate-400 block">From (Seller / Executant)</span>
+                        {fieldMap.seller_name?.value || 'Not recorded'}
+                      </span>
+                      <span className="text-indigo-600 font-bold text-lg">→</span>
+                      <span className="bg-white border border-emerald-300 rounded-xl px-3.5 py-2 font-bold text-emerald-900 shadow-soft">
+                        <span className="text-[10px] uppercase text-emerald-600 block">To (Buyer / New Owner)</span>
+                        {fieldMap.buyer_name?.value || fieldMap.owner_name?.value || 'Not recorded'}
+                      </span>
+                      {fieldMap.consideration_amount?.value && (
+                        <span className="ml-auto bg-indigo-700 text-white rounded-xl px-3.5 py-2 text-xs font-semibold shadow-sm">
+                          Consideration: {fieldMap.consideration_amount.value}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-brand-200/70 bg-gradient-to-br from-brand-50/70 to-white p-4 space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-brand-800">Land Extent & Interactive Unit Converter</div>
-                      <div className="text-lg font-serif font-semibold text-slate-900 mt-0.5 cursor-pointer hover:text-brand-700"
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-brand-800">Land Extent &amp; Interactive Unit Converter</div>
+                      <div className="text-lg font-serif font-bold text-slate-900 mt-0.5 cursor-pointer hover:text-brand-700"
                         onClick={() => selectField('plot_area')}>
                         {fieldMap.plot_area?.value || 'Not extracted yet'}
-                        {formattedArea && <span className="text-sm font-sans font-normal text-brand-700 ml-2">({formattedArea})</span>}
+                        {formattedArea && <span className="text-sm font-sans font-medium text-brand-700 ml-2">({formattedArea})</span>}
                       </div>
                     </div>
                     {canEdit && editingKey !== 'plot_area' && (
                       <button onClick={() => { setEditingKey('plot_area'); setEditDraft(fieldMap.plot_area?.value || ''); }}
-                        className="no-print text-xs text-brand-700 hover:underline font-medium">
+                        className="no-print text-xs text-brand-700 hover:underline font-semibold">
                         Edit extent
                       </button>
                     )}
@@ -864,9 +1396,9 @@
                   {editingKey === 'plot_area' && (
                     <div className="no-print flex gap-2">
                       <input value={editDraft} onChange={(e) => setEditDraft(e.target.value)} placeholder="e.g. 2 acres 10 guntas"
-                        className="flex-1 rounded-md border border-brand-600 bg-white px-2.5 py-1 text-sm" />
-                      <button disabled={saving} onClick={() => saveInline('plot_area')} className="bg-brand-600 text-white text-xs font-semibold px-3 py-1 rounded-md">Save</button>
-                      <button onClick={() => setEditingKey(null)} className="border border-slate-300 bg-white text-xs px-3 py-1 rounded-md">Cancel</button>
+                        className="flex-1 rounded-lg border border-brand-600 bg-white px-2.5 py-1.5 text-sm" />
+                      <button disabled={saving} onClick={() => saveInline('plot_area')} className="bg-brand-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Save</button>
+                      <button onClick={() => setEditingKey(null)} className="border border-slate-300 bg-white text-xs px-3 py-1.5 rounded-lg">Cancel</button>
                     </div>
                   )}
                   {conv && (
@@ -874,7 +1406,7 @@
                       {AREA_UNITS.map(([k, label]) => (
                         <button key={k} onClick={() => setAreaUnit(k)}
                           className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${
-                            areaUnit === k ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-brand-600'
+                            areaUnit === k ? 'bg-brand-700 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-brand-500'
                           }`}>
                           {label}: <span className="tabular-nums font-semibold">{k === 'acres_guntas' ? conv[k] : conv[k]?.toLocaleString()}</span>
                         </button>
@@ -883,9 +1415,9 @@
                   )}
                 </div>
 
-                {DIGITAL_SECTIONS.map((sec) => (
+                {(doc.document_type === 'historical_register' ? ARCHIVAL_SECTIONS : ['sale_deed', 'registration_agreement'].includes(doc.document_type) ? DEED_SECTIONS : DIGITAL_SECTIONS).map((sec) => (
                   <div key={sec.title}>
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 mb-3">
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 mb-3">
                       {sec.title}
                     </h3>
                     <div className="grid sm:grid-cols-2 gap-3">
@@ -898,32 +1430,32 @@
                         const isEditing = editingKey === key;
                         return (
                           <div key={key} onClick={() => selectField(key)}
-                            className={`rounded-lg border p-3 cursor-pointer transition ${
-                              isSelected ? 'border-brand-600 ring-2 ring-brand-100 bg-brand-50/30'
+                            className={`rounded-xl border p-3 cursor-pointer transition ${
+                              isSelected ? 'border-brand-600 ring-2 ring-brand-100 bg-brand-50/40'
                               : isMatch ? 'border-amber-400 bg-amber-50'
-                              : 'border-slate-200 hover:border-slate-300 bg-slate-50/50'
+                              : 'border-slate-200/80 hover:border-slate-300 bg-slate-50/60'
                             }`}>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">{title}</span>
+                              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{title}</span>
                               <div className="no-print flex items-center gap-1.5">
                                 {f && (
-                                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
                                     f.corrected ? 'bg-emerald-100 text-emerald-800'
                                     : f.uncertain ? 'bg-amber-100 text-amber-800'
-                                    : 'bg-slate-200 text-slate-700'
+                                    : 'bg-slate-200/80 text-slate-700'
                                   }`}>
-                                    {f.corrected ? 'verified edit' : `${pct(f.confidence)}`}
+                                    {f.corrected ? 'verified' : `${pct(f.confidence)}`}
                                   </span>
                                 )}
                                 {val && (
                                   <button onClick={(e) => { e.stopPropagation(); copyText(title, val); }}
-                                    title="Copy value" className="text-[11px] text-slate-400 hover:text-brand-700">
+                                    title="Copy value" className="text-[11px] text-slate-400 hover:text-brand-700 font-medium">
                                     Copy
                                   </button>
                                 )}
                                 {canEdit && !isEditing && (
                                   <button onClick={(e) => { e.stopPropagation(); setEditingKey(key); setEditDraft(val); }}
-                                    title="Edit inline" className="text-[11px] text-brand-600 hover:underline">
+                                    title="Edit inline" className="text-[11px] text-brand-700 hover:underline font-semibold">
                                     Edit
                                   </button>
                                 )}
@@ -933,12 +1465,12 @@
                               <div className="no-print flex gap-1.5 mt-1.5" onClick={(e) => e.stopPropagation()}>
                                 <input value={editDraft} onChange={(e) => setEditDraft(e.target.value)} autoFocus
                                   onKeyDown={(e) => e.key === 'Enter' && saveInline(key)}
-                                  className="flex-1 rounded border border-brand-600 bg-white px-2 py-1 text-sm" />
-                                <button disabled={saving} onClick={() => saveInline(key)} className="bg-brand-600 text-white text-xs px-2.5 py-1 rounded">Save</button>
-                                <button onClick={() => setEditingKey(null)} className="border border-slate-300 bg-white text-xs px-2 py-1 rounded">✕</button>
+                                  className="flex-1 rounded-lg border border-brand-600 bg-white px-2 py-1 text-sm" />
+                                <button disabled={saving} onClick={() => saveInline(key)} className="bg-brand-600 text-white text-xs px-2.5 py-1 rounded-lg font-semibold">Save</button>
+                                <button onClick={() => setEditingKey(null)} className="border border-slate-300 bg-white text-xs px-2 py-1 rounded-lg">✕</button>
                               </div>
                             ) : (
-                              <div className={`text-sm font-medium mt-1 ${val ? 'text-slate-900' : 'text-slate-400 italic'}`}>
+                              <div className={`text-sm font-semibold mt-1 ${val ? 'text-slate-900' : 'text-slate-400 italic font-normal'}`}>
                                 {val || 'Not recorded'}
                               </div>
                             )}
@@ -949,25 +1481,55 @@
                   </div>
                 ))}
 
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-3">
+                {doc.table_rows?.length > 0 && (
+                  <div>
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5 mb-3">
+                      Recorded Holders &amp; Tabular RTC Entries ({doc.table_rows.length})
+                    </h3>
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="w-full text-xs">
+                        <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                          <tr className="text-left">
+                            <th className="py-2 px-3">Holder / Party</th>
+                            <th className="py-2 px-3">Khata No.</th>
+                            <th className="py-2 px-3">Extent</th>
+                            <th className="py-2 px-3">Share / Role</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {doc.table_rows.map((r, idx) => (
+                            <tr key={idx}>
+                              <td className="py-2 px-3 font-semibold text-slate-800">{r.holder_name || '–'}</td>
+                              <td className="py-2 px-3 font-mono text-slate-600">{r.khata_number || '–'}</td>
+                              <td className="py-2 px-3 font-mono text-slate-700">{r.extent || '–'}</td>
+                              <td className="py-2 px-3 text-slate-600">{r.share_note || '–'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-3">
                   <div className="space-y-1">
                     <div><span className="font-semibold text-slate-700">Source File:</span> {doc.filename} ({doc.pages} page)</div>
                     <div>
-                      <span className="font-semibold text-slate-700">Document SHA-256:</span>{' '}
-                      <code className="text-[11px] cursor-pointer hover:text-brand-700" onClick={() => copyText('SHA-256', doc.sha256)}>
+                      <span className="font-semibold text-slate-700">SHA-256:</span>{' '}
+                      <code className="font-mono text-[11px] cursor-pointer hover:text-brand-700" onClick={() => copyText('SHA-256', doc.sha256)}>
                         {(doc.sha256 || '').slice(0, 24)}…
                       </code>
                     </div>
                   </div>
                   <div className="space-y-1 text-right">
                     <div>
-                      <span className="font-semibold text-slate-700">Audit Chain Hash:</span>{' '}
-                      <code className="text-[11px]">{doc.verification?.audit_hash || '–'}</code>
+                      <span className="font-semibold text-slate-700">Audit Hash:</span>{' '}
+                      <code className="font-mono text-[11px]">{doc.verification?.audit_hash || '–'}</code>
                     </div>
                     <div>
                       {doc.verification?.approved_by
-                        ? <span className="text-emerald-700 font-medium">Approved by {doc.verification.approved_by} ({(doc.verification.approved_at || '').slice(0, 10)})</span>
-                        : <span>{doc.verification?.correction_count || 0} reviewer edit(s) · Pending final approval</span>}
+                        ? <span className="text-emerald-700 font-semibold">Approved by {doc.verification.approved_by} ({(doc.verification.approved_at || '').slice(0, 10)})</span>
+                        : <span>{doc.verification?.correction_count || 0} reviewer edit(s) · Pending approval</span>}
                     </div>
                   </div>
                 </div>
@@ -976,47 +1538,58 @@
 
             {showScan && (
               <div className="no-print lg:col-span-5 space-y-4">
-                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-soft space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Source Scan Inspector</h3>
-                    <span className="text-[11px] text-slate-400">Click any field on the certificate</span>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Source Scan Inspector</h3>
+                    <div className="flex items-center gap-1">
+                      {[1, 1.5, 2].map((z) => (
+                        <button key={z} onClick={() => { setZoom(z); setActiveBox(null); }}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${
+                            zoom === z ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}>
+                          {z === 1 ? 'Fit' : `${z * 100}%`}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div ref={wrapRef} className="relative overflow-auto max-h-[60vh] border border-slate-200 rounded-lg bg-white">
+                  <div ref={wrapRef} className="relative overflow-auto max-h-[60vh] border border-slate-200 rounded-xl bg-slate-50">
                     {imgUrl ? (
-                      <img ref={imgRef} src={imgUrl} alt={`Source scan ${doc.filename}`} className="block w-full" />
+                      <div className="relative inline-block" style={{ width: `${zoom * 100}%` }}>
+                        <img ref={imgRef} src={imgUrl} alt={`Source scan ${doc.filename}`} className="block w-full" />
+                        {activeBox && (
+                          <div className="absolute border-2 border-brand-600 bg-brand-500/20 pointer-events-none rounded-sm"
+                            style={{ left: activeBox.left, top: activeBox.top, width: activeBox.width, height: activeBox.height }} />
+                        )}
+                      </div>
                     ) : (
                       <div className="p-8 text-center text-slate-400 text-xs">Preview unavailable</div>
-                    )}
-                    {activeBox && (
-                      <div className="absolute border-2 border-brand-600 bg-brand-600/20 pointer-events-none rounded-sm"
-                        style={{ left: activeBox.left, top: activeBox.top, width: activeBox.width, height: activeBox.height }} />
                     )}
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Field Provenance</h3>
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-soft space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Field Provenance</h3>
                   {selectedKey ? (
                     <div className="text-xs space-y-1.5">
-                      <div className="font-semibold text-slate-800">{selectedField?.title || schemaMap[selectedKey]?.title || selectedKey}</div>
+                      <div className="font-bold text-slate-800">{selectedField?.title || schemaMap[selectedKey]?.title || selectedKey}</div>
                       {selectedField ? (
                         <>
-                          <div><span className="text-slate-500">Current value:</span> <span className="font-medium text-slate-900">{selectedField.value}</span></div>
+                          <div><span className="text-slate-500">Current value:</span> <span className="font-semibold text-slate-900">{selectedField.value}</span></div>
                           <div><span className="text-slate-500">Original OCR:</span> <span className="font-mono text-slate-700">{selectedField.original_value || '(none)'}</span></div>
                           <div><span className="text-slate-500">Confidence:</span> {pct(selectedField.confidence)} · <span className="text-slate-500">Source:</span> {selectedField.source}</div>
-                          {selectedField.bbox && <div className="text-slate-400">Highlighted on source scan above.</div>}
+                          {selectedField.bbox && <div className="text-brand-700 font-medium">Highlighted on source scan above.</div>}
                         </>
                       ) : (
-                        <div className="text-slate-500">This field was not extracted from the scan. Click Edit on the card to enter it manually.</div>
+                        <div className="text-slate-500">Not extracted from scan. Click Edit on the card to enter manually.</div>
                       )}
                       {selectedIssues.map((i, idx) => (
-                        <div key={idx} className={`px-2.5 py-1.5 rounded border-l-4 bg-slate-50 ${i.severity === 'error' ? 'border-rose-500 text-rose-700' : 'border-amber-500 text-amber-700'}`}>
+                        <div key={idx} className={`px-2.5 py-1.5 rounded-lg border-l-4 bg-slate-50 ${i.severity === 'error' ? 'border-rose-500 text-rose-700' : 'border-amber-500 text-amber-700'}`}>
                           {i.message}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400">Select any field on the digital certificate to inspect its original OCR reading, confidence score, and exact bounding box on the source scan.</p>
+                    <p className="text-xs text-slate-400">Select any field on the digital certificate to inspect its original OCR reading, confidence score, and bounding box on the scan.</p>
                   )}
                 </div>
               </div>
@@ -1026,7 +1599,8 @@
       );
     }
 
-    function AuditView({ apiJson }) {
+    /* ---------- Audit View ---------- */
+    function AuditView({ apiJson, toast }) {
       const [rows, setRows] = useState([]);
       const [verifyRes, setVerifyRes] = useState(null);
 
@@ -1037,44 +1611,50 @@
       const verify = async () => {
         const res = await apiJson('/audit/verify');
         setVerifyRes(res);
+        toast(res.valid ? `Hash chain verified (${res.checked} entries intact).` : `Chain broken at #${res.broken_at}!`, res.valid ? 'ok' : 'error');
       };
 
       return (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft space-y-4 animate-in">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h3 className="text-base font-serif font-semibold">Tamper-evident audit trail</h3>
+              <h3 className="text-base font-serif font-bold text-slate-900">Tamper-Evident Audit Trail</h3>
+              <p className="text-xs text-slate-500">Every upload, edit, approval, and deletion is linked by a SHA-256 hash chain.</p>
               {verifyRes && (
-                <p className={`text-xs mt-1 ${verifyRes.valid ? 'text-emerald-700' : 'text-rose-600'}`}>
-                  {verifyRes.valid ? `Hash chain intact — ${verifyRes.checked} entries verified.` : `Chain broken at entry #${verifyRes.broken_at}.`}
-                </p>
+                <div className={`inline-flex items-center gap-1.5 text-xs font-semibold mt-2 px-3 py-1 rounded-full border ${
+                  verifyRes.valid ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+                }`}>
+                  <Icon path={verifyRes.valid ? ICONS.check : ICONS.alert} className="w-3.5 h-3.5" />
+                  <span>{verifyRes.valid ? `Hash chain intact — ${verifyRes.checked} entries verified.` : `Chain broken at entry #${verifyRes.broken_at}.`}</span>
+                </div>
               )}
             </div>
-            <button onClick={verify} className="border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-lg">
-              Verify hash chain
+            <button onClick={verify}
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+              <Icon path={ICONS.shield} className="w-4 h-4" /> Verify hash chain
             </button>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-xl border border-slate-200/80">
             <table className="w-full text-xs">
-              <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-200">
-                  <th className="py-2 pr-3">When</th>
-                  <th className="py-2 pr-3">Actor</th>
-                  <th className="py-2 pr-3">Action</th>
-                  <th className="py-2 pr-3">Record</th>
-                  <th className="py-2 pr-3">Detail</th>
-                  <th className="py-2">Hash</th>
+              <thead className="bg-slate-50">
+                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th className="py-2.5 pl-3 pr-3">When</th>
+                  <th className="py-2.5 pr-3">Actor</th>
+                  <th className="py-2.5 pr-3">Action</th>
+                  <th className="py-2.5 pr-3">Record</th>
+                  <th className="py-2.5 pr-3">Detail</th>
+                  <th className="py-2.5 pr-3">Hash</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100">
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{(r.ts || '').slice(0, 19).replace('T', ' ')}</td>
-                    <td className="py-2 pr-3 font-medium">{r.actor}</td>
-                    <td className="py-2 pr-3">{r.action}</td>
-                    <td className="py-2 pr-3">{r.entity} {r.entity_id || ''}</td>
-                    <td className="py-2 pr-3 font-mono text-slate-600 max-w-xs truncate">{JSON.stringify(r.detail)}</td>
-                    <td className="py-2 font-mono text-slate-500">{r.hash}</td>
+                  <tr key={r.id} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 pl-3 pr-3 whitespace-nowrap text-slate-500 font-mono text-[11px]">{(r.ts || '').slice(0, 19).replace('T', ' ')}</td>
+                    <td className="py-2.5 pr-3 font-semibold text-slate-800">{r.actor}</td>
+                    <td className="py-2.5 pr-3"><span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">{r.action}</span></td>
+                    <td className="py-2.5 pr-3 text-slate-700">{r.entity} {r.entity_id || ''}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-500 max-w-xs truncate" title={JSON.stringify(r.detail)}>{JSON.stringify(r.detail)}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-brand-700">{r.hash}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1084,12 +1664,20 @@
       );
     }
 
+    /* ---------- Root App ---------- */
     function App() {
       const [token, setToken] = useState(() => sessionStorage.getItem('token') || '');
       const [role, setRole] = useState(() => sessionStorage.getItem('role') || '');
       const [me, setMe] = useState(() => sessionStorage.getItem('me') || '');
       const [view, setView] = useState('dash');
       const [reviewId, setReviewId] = useState(null);
+      const [toasts, setToasts] = useState([]);
+
+      const toast = useCallback((text, kind = 'ok') => {
+        const id = Date.now() + Math.random();
+        setToasts((prev) => [...prev.slice(-3), { id, text, kind }]);
+        setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3400);
+      }, []);
 
       const logout = useCallback(() => {
         sessionStorage.clear();
@@ -1109,55 +1697,78 @@
         setRole(r);
         setMe(u);
         setView('dash');
+        toast(`Signed in as ${u} (${r}).`);
       };
 
       if (!token) return <LoginView onLogin={handleLogin} />;
 
-      const tabs = [['dash', 'Dashboard'], ['docs', 'Documents']];
-      if (can('admin', 'auditor')) tabs.push(['audit', 'Audit trail']);
+      const tabs = [
+        ['dash', 'Dashboard', ICONS.dashboard],
+        ['docs', 'Documents', ICONS.docs],
+      ];
+      if (can('admin', 'auditor')) tabs.push(['audit', 'Audit trail', ICONS.audit]);
 
       return (
         <div className="min-h-screen flex flex-col">
-          <header className="no-print bg-white border-b border-slate-200 px-6 py-3 flex items-center gap-5 flex-wrap">
-            <h1 className="text-xl font-serif font-semibold text-slate-900">LandRecord AI</h1>
-            <nav className="flex gap-1 flex-1">
-              {tabs.map(([k, label]) => {
-                const active = (['review', 'digital'].includes(view) ? 'docs' : view) === k;
-                return (
-                  <button key={k} onClick={() => setView(k)}
-                    className={`px-3 py-1.5 rounded-lg text-sm transition ${active ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-500 hover:text-slate-900'}`}>
-                    {label}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-slate-500">{me} ({role})</span>
-              <button onClick={logout} className="border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">
-                Sign out
+          <header className="no-print sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3">
+            <div className="max-w-[96rem] mx-auto flex items-center gap-4 flex-wrap justify-between">
+              <button type="button" onClick={() => setView('dash')} className="flex items-baseline gap-1.5 text-left group">
+                <span className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-brand-700 transition">LandRecord</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200/80">AI</span>
               </button>
+
+              <nav className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+                {tabs.map(([k, label, ic]) => {
+                  const active = (['review', 'digital'].includes(view) ? 'docs' : view) === k;
+                  return (
+                    <button key={k} onClick={() => setView(k)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                        active ? 'bg-white text-brand-800 shadow-soft' : 'text-slate-500 hover:text-slate-900'
+                      }`}>
+                      <Icon path={ic} className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-full pl-1.5 pr-3 py-1">
+                  <span className="w-6 h-6 rounded-full bg-brand-700 text-white text-xs font-bold flex items-center justify-center uppercase">
+                    {(me || 'U')[0]}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-800">{me}</span>
+                  <span className="text-[10px] uppercase tracking-wider font-bold text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded-md">{role}</span>
+                </div>
+                <button onClick={logout} title="Sign out"
+                  className="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                  <Icon path={ICONS.logout} className="w-3.5 h-3.5" /> Sign out
+                </button>
+              </div>
             </div>
           </header>
 
-          <main className="flex-1 w-full max-w-7xl mx-auto p-6">
-            {view === 'dash' && <DashboardView apiJson={apiJson} />}
+          <main className="flex-1 w-full max-w-[96rem] mx-auto px-4 sm:px-6 py-6">
+            {view === 'dash' && <DashboardView apiJson={apiJson} onGoDocs={() => setView('docs')} />}
             {view === 'docs' && (
-              <DocumentsView apiFetch={apiFetch} apiJson={apiJson} can={can}
+              <DocumentsView apiFetch={apiFetch} apiJson={apiJson} can={can} toast={toast}
                 onOpenReview={(id) => { setReviewId(id); setView('review'); }}
                 onOpenDigital={(id) => { setReviewId(id); setView('digital'); }} />
             )}
             {view === 'review' && reviewId != null && (
-              <ReviewView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can}
+              <ReviewView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can} toast={toast}
                 onBack={() => setView('docs')}
                 onOpenDigital={(id) => { setReviewId(id); setView('digital'); }} />
             )}
             {view === 'digital' && reviewId != null && (
-              <DigitalRecordView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can}
+              <DigitalRecordView docId={reviewId} apiFetch={apiFetch} apiJson={apiJson} can={can} toast={toast}
                 onBack={() => setView('docs')}
                 onOpenReview={(id) => { setReviewId(id); setView('review'); }} />
             )}
-            {view === 'audit' && <AuditView apiJson={apiJson} />}
+            {view === 'audit' && <AuditView apiJson={apiJson} toast={toast} />}
           </main>
+
+          <ToastStack toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((t) => t.id !== id))} />
         </div>
       );
     }

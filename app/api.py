@@ -19,11 +19,13 @@ from sqlalchemy.orm import Session
 from . import audit
 from .config import settings
 from .db import AuditLog, Correction, Document, Field, Issue, LearnedValue, User, get_db
-from .integration import notify_approved, record_payload
+from .integration import ladm_payload, notify_approved, record_payload
 from .pipeline.areas import SQM, area_to_sqm
+from .pipeline.extract import DOCUMENT_TYPE_LABELS, extract_table_rows
+from .pipeline.metrics import cer as calc_cer, wer as calc_wer
 from .pipeline.runner import process_document
-from .pipeline.schema import field_def, load_schema, load_rules
-from .pipeline.validate import validate
+from .pipeline.schema import field_def, load_rules, load_schema
+from .pipeline.validate import suggest_corrections, validate
 from .security import ROLES, create_token, current_user, hash_password, require_roles, verify_password
 
 router = APIRouter(prefix="/api")
@@ -58,8 +60,12 @@ def _check_readable(data: bytes, ext: str) -> None:
 
 def doc_dict(d: Document, detail: bool = False) -> dict:
     fmap = {f.key: f.value for f in d.fields}
+    dtype = getattr(d, "document_type", "rtc") or "rtc"
     out = {
-        "id": d.id, "filename": d.filename, "status": d.status, "state": d.state, "district": d.district,
+        "id": d.id, "filename": d.filename, "status": d.status,
+        "document_type": dtype,
+        "document_type_label": DOCUMENT_TYPE_LABELS.get(dtype, dtype.replace("_", " ").title()),
+        "state": d.state, "district": d.district,
         "pages": d.pages, "ocr_confidence": d.ocr_confidence, "processing_ms": d.processing_ms or 0,
         "uploaded_by": d.uploaded_by,
         "created_at": d.created_at.isoformat() if d.created_at else None,
@@ -88,10 +94,12 @@ def get_doc(db: Session, doc_id: int) -> Document:
     return d
 
 
-def _filter_documents(db: Session, status: str = "", q: str = ""):
+def _filter_documents(db: Session, status: str = "", q: str = "", doc_type: str = ""):
     query = db.query(Document)
     if status:
         query = query.filter(Document.status == status)
+    if doc_type:
+        query = query.filter(Document.document_type == doc_type)
     q = q.strip()
     if q:
         pat = f"%{q}%"
@@ -145,11 +153,14 @@ def schema(user: User = Depends(current_user)):
 # ---------- documents ----------
 @router.post("/documents")
 async def upload(background: BackgroundTasks, file: UploadFile = File(...), state: str = Form(""),
-                 district: str = Form(""), user: User = Depends(require_roles(*WRITERS)),
-                 db: Session = Depends(get_db)):
+                 district: str = Form(""), document_type: str = Form("auto"),
+                 user: User = Depends(require_roles(*WRITERS)), db: Session = Depends(get_db)):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED:
         raise HTTPException(415, f"Unsupported file type. Allowed: {', '.join(sorted(ALLOWED))}")
+    dtype = (document_type or "auto").strip().lower()
+    if dtype not in ("auto", "rtc", "sale_deed", "registration_agreement", "historical_register"):
+        raise HTTPException(422, "document_type must be one of: auto, rtc, sale_deed, registration_agreement, historical_register")
     data = await file.read()
     if len(data) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(413, f"File larger than {settings.max_upload_mb} MB")
@@ -160,30 +171,31 @@ async def upload(background: BackgroundTasks, file: UploadFile = File(...), stat
         return {**doc_dict(existing), "duplicate": True}
     path = settings.storage_dir / f"{uuid.uuid4().hex}{ext}"
     path.write_bytes(data)
-    doc = Document(filename=Path(file.filename).name, stored_path=str(path), sha256=sha, state=state.strip(),
-                   district=district.strip(), uploaded_by=user.username)
+    doc = Document(filename=Path(file.filename).name, stored_path=str(path), sha256=sha, document_type=dtype,
+                   state=state.strip(), district=district.strip(), uploaded_by=user.username)
     db.add(doc)
     db.commit()
-    audit.log(db, user.username, "uploaded", "document", doc.id, {"filename": doc.filename, "sha256": sha})
+    audit.log(db, user.username, "uploaded", "document", doc.id,
+              {"filename": doc.filename, "sha256": sha, "document_type": dtype})
     background.add_task(process_document, doc.id)
     return {**doc_dict(doc), "duplicate": False}
 
 
 @router.get("/documents")
-def list_documents(status: str = "", q: str = "", limit: int = 200, user: User = Depends(current_user),
-                   db: Session = Depends(get_db)):
-    docs = _filter_documents(db, status=status, q=q).limit(min(limit, 500)).all()
+def list_documents(status: str = "", q: str = "", doc_type: str = "", limit: int = 200,
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+    docs = _filter_documents(db, status=status, q=q, doc_type=doc_type).limit(min(limit, 500)).all()
     return [doc_dict(d) for d in docs]
 
 
 @router.get("/documents/export")
-def export_documents(format: str = "csv", status: str = "", q: str = "",
+def export_documents(format: str = "csv", status: str = "", q: str = "", doc_type: str = "",
                      user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Export searchable/filtered digitized land records as CSV or JSON."""
     fmt = format.lower()
     if fmt not in ("csv", "json"):
         raise HTTPException(422, "format must be 'csv' or 'json'")
-    docs = _filter_documents(db, status=status, q=q).limit(1000).all()
+    docs = _filter_documents(db, status=status, q=q, doc_type=doc_type).limit(1000).all()
     if fmt == "json":
         payload = [record_payload(d) for d in docs]
         return JSONResponse(
@@ -191,7 +203,7 @@ def export_documents(format: str = "csv", status: str = "", q: str = "",
             headers={"Content-Disposition": 'attachment; filename="land_records.json"'},
         )
     schema_keys = [f["key"] for f in load_schema()]
-    headers = ["id", "filename", "status", "state", "district", "ocr_confidence",
+    headers = ["id", "filename", "document_type", "status", "state", "district", "ocr_confidence",
                "processing_ms", "issue_count", "uploaded_by", "created_at"] + schema_keys
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=headers)
@@ -199,7 +211,8 @@ def export_documents(format: str = "csv", status: str = "", q: str = "",
     for d in docs:
         fmap = {f.key: f.value for f in d.fields}
         row = {
-            "id": d.id, "filename": d.filename, "status": d.status, "state": d.state,
+            "id": d.id, "filename": d.filename, "document_type": getattr(d, "document_type", "rtc") or "rtc",
+            "status": d.status, "state": d.state,
             "district": d.district, "ocr_confidence": d.ocr_confidence,
             "processing_ms": d.processing_ms or 0, "issue_count": len(d.issues),
             "uploaded_by": d.uploaded_by,
@@ -217,7 +230,11 @@ def export_documents(format: str = "csv", status: str = "", q: str = "",
 
 @router.get("/documents/{doc_id}")
 def get_document(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return doc_dict(get_doc(db, doc_id), detail=True)
+    d = get_doc(db, doc_id)
+    out = doc_dict(d, detail=True)
+    values = {f.key: f.value for f in d.fields}
+    out["suggestions"] = suggest_corrections(db, values, d.state or settings.default_state)
+    return out
 
 
 @router.get("/documents/{doc_id}/history")
@@ -283,6 +300,7 @@ def digital_record(doc_id: int, user: User = Depends(current_user), db: Session 
         **detail,
         "sha256": d.sha256,
         "area_conversions": area_conversions,
+        "table_rows": extract_table_rows(d.raw_text),
         "verification": {
             "approved_by": approval_ev.actor if approval_ev else None,
             "approved_at": approval_ev.ts if approval_ev else None,
@@ -290,6 +308,16 @@ def digital_record(doc_id: int, user: User = Depends(current_user), db: Session 
             "audit_hash": latest_ev.hash[:16] if latest_ev else None,
         },
     }
+
+
+@router.get("/documents/{doc_id}/ladm")
+def document_ladm(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Export a digitized land record in ISO 19152:2012 LADM JSON format (Gupta & Shekhawat, 2023)."""
+    d = get_doc(db, doc_id)
+    return JSONResponse(
+        content=ladm_payload(d),
+        headers={"Content-Disposition": f'attachment; filename="ladm_record_{d.id}.json"'},
+    )
 
 
 @router.get("/documents/{doc_id}/preview")
@@ -318,7 +346,7 @@ def _revalidate(db: Session, d: Document) -> None:
         db.delete(i)
     db.flush()
     values = {f.key: f.value for f in d.fields}
-    for i in validate(db, values, d.state or settings.default_state, d.id):
+    for i in validate(db, values, d.state or settings.default_state, d.id, doc_type=d.document_type or "rtc"):
         db.add(Issue(document_id=d.id, **i))
     db.flush()
     errors = db.query(Issue).filter_by(document_id=d.id, severity="error").count()
@@ -391,18 +419,49 @@ def reject(doc_id: int, user: User = Depends(require_roles(*REVIEWERS)), db: Ses
     return doc_dict(d)
 
 
+@router.delete("/documents/{doc_id}")
+def delete_document(doc_id: int, user: User = Depends(require_roles(*REVIEWERS)), db: Session = Depends(get_db)):
+    """Permanently delete a document, its fields/issues/corrections, and stored scan files (audit-logged)."""
+    d = get_doc(db, doc_id)
+    meta = {"filename": d.filename, "sha256": d.sha256, "status": d.status}
+    for p_str in (d.stored_path, d.preview_path):
+        if p_str:
+            try:
+                Path(p_str).unlink(missing_ok=True)
+            except OSError:
+                pass
+    db.query(Correction).filter(Correction.document_id == doc_id).delete()
+    db.delete(d)
+    db.commit()
+    audit.log(db, user.username, "deleted", "document", doc_id, meta)
+    return {"deleted": True, "id": doc_id}
+
+
 # ---------- dashboard ----------
 @router.get("/dashboard")
 def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db)):
     docs = db.query(Document).all()
     by_status = Counter(d.status for d in docs)
+    by_document_type = Counter((getattr(d, "document_type", "rtc") or "rtc") for d in docs)
     done = [d for d in docs if d.status in ("approved", "validated", "needs_review")]
     approved_ids = [d.id for d in docs if d.status == "approved"]
     total_f = corrected_f = 0
+    cer_vals: list[float] = []
+    wer_vals: list[float] = []
     if approved_ids:
-        total_f = db.query(func.count(Field.id)).filter(Field.document_id.in_(approved_ids)).scalar() or 0
-        corrected_f = db.query(func.count(Field.id)).filter(Field.document_id.in_(approved_ids),
-                                                            Field.corrected.is_(True)).scalar() or 0
+        approved_fields = db.query(Field).filter(Field.document_id.in_(approved_ids)).all()
+        total_f = len(approved_fields)
+        corrected_f = sum(1 for f in approved_fields if f.corrected)
+        for f in approved_fields:
+            if f.value:
+                cer_vals.append(calc_cer(f.original_value or "", f.value))
+                wer_vals.append(calc_wer(f.original_value or "", f.value))
+    required_keys = [f["key"] for f in load_schema() if f.get("required")]
+    cov_scores = []
+    for d in done:
+        fmap = {f.key: f.value for f in d.fields if (f.value or "").strip()}
+        if required_keys:
+            cov_scores.append(sum(1 for k in required_keys if k in fmap) / len(required_keys))
     total_corrections = db.query(func.count(Correction.id)).scalar() or 0
     reviewed_docs = by_status.get("approved", 0) + by_status.get("rejected", 0)
     timed = [d.processing_ms for d in done if (d.processing_ms or 0) > 0]
@@ -416,9 +475,13 @@ def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db))
         "total_documents": len(docs),
         "processed": len(done) + by_status.get("rejected", 0),
         "by_status": dict(by_status),
+        "by_document_type": dict(by_document_type),
         "pending_verification": by_status.get("needs_review", 0),
         "avg_ocr_confidence": round(sum(d.ocr_confidence for d in done) / len(done), 3) if done else 0,
         "extraction_accuracy": round(1 - corrected_f / total_f, 3) if total_f else None,
+        "extraction_coverage": round(sum(cov_scores) / len(cov_scores), 3) if cov_scores else None,
+        "avg_cer": round(sum(cer_vals) / len(cer_vals), 4) if cer_vals else None,
+        "avg_wer": round(sum(wer_vals) / len(wer_vals), 4) if wer_vals else None,
         "accuracy_basis_fields": total_f,
         "avg_processing_ms": avg_processing_ms,
         "avg_processing_sec": round(avg_processing_ms / 1000, 2) if avg_processing_ms else 0,
@@ -469,3 +532,11 @@ def integration_record(doc_id: int, db: Session = Depends(get_db)):
     if d.status != "approved":
         raise HTTPException(404, "Record not approved")
     return record_payload(d)
+
+
+@router.get("/integration/records/{doc_id}/ladm", dependencies=[Depends(api_key)])
+def integration_record_ladm(doc_id: int, db: Session = Depends(get_db)):
+    d = get_doc(db, doc_id)
+    if d.status != "approved":
+        raise HTTPException(404, "Record not approved")
+    return ladm_payload(d)

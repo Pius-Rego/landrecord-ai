@@ -11,6 +11,62 @@ from .schema import load_schema
 SEP = r"[\s:：\-–—.=;>]*"
 DATE_FORMATS = ("%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y", "%d-%m-%y", "%Y-%m-%d", "%d %b %Y", "%d %B %Y")
 
+DOCUMENT_TYPE_LABELS = {
+    "rtc": "RTC / Record of Rights",
+    "sale_deed": "Sale Deed",
+    "registration_agreement": "Registration Agreement",
+    "historical_register": "Historical Land Register",
+}
+
+
+def detect_document_type(raw_text: str) -> str:
+    """Classify a land document into 'rtc', 'sale_deed', 'registration_agreement', or 'historical_register'."""
+    t = (raw_text or "").lower()
+    if not t.strip():
+        return "rtc"
+
+    hist_patterns = (
+        r"\bland\s+records\s+during\s+18\d{2}", r"\bhand\s*written\s+rtc\b",
+        r"\bvillage\s+(?:account\s+)?form\s+no\.?\s*[12]\b", r"\bbhoomiya\s+register\b",
+        r"ಭೂಮಿಯ\s*ರಜಿಸ್ಟರ", r"ರಜಿಸ್ಟರ", r"ಗ್ರಾಮ\s*ನಮೂನೆ\s*ನಂಬರು", r"ನಮೂನೆ\s*ನಂಬರು",
+        r"\b18\d{2}\s*[-–]\s*\d{2,4}\b", r"\bfrom\s+19[0-8]\d\s+to\s+(?:19|20)\d{2}\b",
+        r"ಸನೆ\s*18\d{2}", r"ಜಿರಾಯತ", r"ಬಾಗಾಯತ", r"ಜೂಡಿ", r"ಇನಾಮ", r"ಶೇರಾ",
+    )
+    sale_patterns = (
+        r"\babsolute\s+sale\s+deed\b", r"\bsale\s+deed\b", r"\bdeed\s+of\s+sale\b",
+        r"\bconveyance\s+deed\b", r"\bvendor\b", r"\bvendee\b",
+        r"\bsale\s+consideration\b", r"\bconsideration\s+amount\b",
+        r"\bparticulars\s+of\s+the\s+property\s+sold\b", r"ಕ್ರಯ\s*ಪತ್ರ", r"विक्रय\s*पत्र", r"बैनामा",
+    )
+    reg_patterns = (
+        r"\bagreement\s+(?:of|to)\s+sale\b", r"\bregistration\s+agreement\b",
+        r"\bdeed\s+of\s+gift\b", r"\bgift\s+deed\b", r"\bsettlement\s+deed\b",
+        r"\blease\s+deed\b", r"\brectification\s+deed\b", r"\bpower\s+of\s+attorney\b",
+        r"\bpresentation\s+endorsement\b", r"\bregistration\s+act\b",
+        r"\bindia\s+non\s+judicial\b", r"\bsub[\s-]?registrar\b", r"\bstamp\s+duty\b",
+        r"\bexecutant\b", r"\bclaimant\b", r"ದಾನ\s*ಪತ್ರ", r"दस्तावेज", r"पट्टा\s*नामा", r"దస్తావేజు",
+    )
+    rtc_patterns = (
+        r"\brecord\s+of\s+rights\b", r"\brtc\b", r"\bpahani\b", r"\bform\s*(?:no\.?\s*)?16\b",
+        r"\bkhatedar\b", r"\bcultivator\b", r"\bmutation\b", r"\bhissa\b",
+        r"ಫಾರಂ\s*ನಂ", r"ಪಹಣಿ", r"ಸರ್ವೇ\s*ನಂಬರ್", r"ಖಾತೆ", r"ಒಟ್ಟು\s*ವಿಸ್ತೀರ್ಣ",
+    )
+
+    hist_score = sum(2 if i < 8 else 1 for i, p in enumerate(hist_patterns) if re.search(p, t))
+    sale_score = sum(2 if i < 4 else 1 for i, p in enumerate(sale_patterns) if re.search(p, t))
+    reg_score = sum(2 if i < 7 else 1 for i, p in enumerate(reg_patterns) if re.search(p, t))
+    rtc_score = sum(2 if i < 4 else 1 for i, p in enumerate(rtc_patterns) if re.search(p, t))
+
+    if hist_score >= 2 and hist_score >= rtc_score and hist_score >= sale_score:
+        return "historical_register"
+    if sale_score >= 2 and sale_score >= rtc_score and sale_score >= reg_score:
+        return "sale_deed"
+    if reg_score >= 2 and reg_score > rtc_score:
+        return "registration_agreement"
+    if sale_score > rtc_score and sale_score > 0:
+        return "sale_deed"
+    return "rtc"
+
 # Common form boilerplate / headers that should never be accepted as field values
 BOILERPLATE = {
     "village": ("ನಮೂನೆ", "form", "seal", "ಮೊಹರು"),
@@ -51,6 +107,25 @@ KANNADA_DISTRICTS = {
     "ಚಿಕ್ಕಮಗಳೂರು": "Chikkamagaluru",
     "ಕೊಡಗು": "Kodagu",
     "ರಾಮನಗರ": "Ramanagara",
+    "ಗದಗ": "Gadag",
+    "ಧಾರವಾಡ": "Dharwad",
+    "ಧಾರವಾಡಜಿಲ್ಲಾ": "Dharwad",
+    "ಹಾವೇರಿ": "Haveri",
+    "ವಿಜಯಪುರ": "Vijayapura",
+    "ಬಾಗಲಕೋಟೆ": "Bagalkot",
+}
+
+KANNADA_TALUKS = {
+    "ಗದಗ": "Gadag",
+    "ರೋಣ": "Ron",
+    "ಶಿರಹಟ್ಟಿ": "Shirahatti",
+    "ನರಗುಂದ": "Nargund",
+    "ಮುಂಡರಗಿ": "Mundargi",
+    "ಹುಬ್ಬಳ್ಳಿ": "Hubballi",
+    "ಧಾರವಾಡ": "Dharwad",
+    "ನವಲಗುಂದ": "Navalgund",
+    "ಕಲಘಟಗಿ": "Kalghatgi",
+    "ಕುಂದಗೋಳ": "Kundgol",
 }
 
 
@@ -118,6 +193,8 @@ def clean_value(fdef: dict, raw: str) -> str:
         v = match[0] if match else v
     elif t == "text":
         v = re.sub(r"\s{2,}", " ", v)
+        if key in ("consideration_amount", "stamp_duty"):
+            v = re.sub(r"/-?$", "", v).strip()
     return v
 
 
@@ -132,9 +209,11 @@ def normalize_date(s: str) -> str | None:
                 return datetime.strptime(f"{day} {mon} {yr}", fmt).date().isoformat()
             except ValueError:
                 continue
+    m_num = re.search(r"\b(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{4}-\d{2}-\d{2})\b", s)
+    cand = m_num.group(1) if m_num else s
     for fmt in DATE_FORMATS:
         try:
-            return datetime.strptime(s, fmt).date().isoformat()
+            return datetime.strptime(cand, fmt).date().isoformat()
         except ValueError:
             continue
     return None
@@ -277,6 +356,112 @@ def _extract_patterns(lines: list[OcrLine], by_key: dict[str, dict], found: dict
                     put_if_missing("district", canonical, line, 0.86)
                     break
 
+        # 10. Sale Deed & Registration Agreement specific patterns
+        # Sub-Registrar office
+        m_sro = re.search(r"(?:Office\s+of\s+the\s+)?((?:Joint\s+)?Sub[\s-]?Registrar(?:\s*,?\s*[A-Za-z0-9][A-Za-z0-9\s-]{1,35})?)", t, re.IGNORECASE)
+        if m_sro:
+            sro_val = re.sub(r"\s+(?:along|with|on|at|dated|under)\b.*$", "", m_sro.group(1), flags=re.IGNORECASE).strip(" ,.:")
+            if len(sro_val) >= 12:
+                put_if_missing("sub_registrar_office", sro_val, line, 0.88)
+
+        # Registration / Document number (e.g. Doct No. 8669/2015, Doc No: BNG-1-04521-2024-25)
+        m_docno = re.search(r"\b(?:Doct\.?|Doc\.?|Document|Regn\.?|Registration|CS)\s*No\.?\s*[:\-]?\s*([A-Za-z0-9]{1,8}[/\-][A-Za-z0-9/\-]{2,20})\b", t, re.IGNORECASE)
+        if m_docno:
+            put_if_missing("registration_number", m_docno.group(1), line, 0.9)
+
+        # Book / Volume number
+        m_bk = re.search(r"\b((?:Book|Bk)\s*[\-:.]?\s*\d+(?:\s*,?\s*(?:Vol(?:ume)?|CS\s*No\.?)\s*[\-:.]?\s*[0-9/\-]+)?)", t, re.IGNORECASE)
+        if m_bk:
+            put_if_missing("book_volume_number", m_bk.group(1).strip(), line, 0.85)
+
+        # Consideration / Sale Value
+        m_cons = re.search(r"(?:Sale\s+Consideration|Consideration(?:\s+Amount)?|Total\s+Set\s+Forth\s+Value|Market\s+Value)[^\d\n]{0,20}((?:Rs\.?|INR|₹)?\s*[\d,]+(?:\.\d{1,2})?(?:/-)?)", t, re.IGNORECASE)
+        if m_cons:
+            val = m_cons.group(1).strip()
+            if not re.match(r"^(?:Rs|INR|₹)", val, re.IGNORECASE):
+                val = f"Rs. {val}"
+            put_if_missing("consideration_amount", val, line, 0.9)
+
+        # Stamp Duty / Non-Judicial Stamp Paper denomination
+        m_sd = re.search(r"(?:Stamp\s+Duty(?:\s+Paid)?|Value\s+of\s+Stamp\s+Paper)\s*[:\-]?\s*(?:Rs\.?\s*[:\-]?\s*)?([\d,]+(?:\.\d{1,2})?(?:/-)?|[A-Z][A-Z\s]{4,35}ONLY)", t, re.IGNORECASE)
+        if m_sd:
+            val = m_sd.group(1).strip()
+            if re.match(r"^\d", val):
+                val = f"Rs. {val}"
+            put_if_missing("stamp_duty", val, line, 0.88)
+        elif "stamp_duty" not in found and re.search(r"INDIA\s+NON\s+JUDICIAL", full_text, re.IGNORECASE):
+            m_nj = re.search(r"\bRs\.?\s*([1-9]\d{1,5}(?:,\d{2,3})*)\b", t)
+            if m_nj:
+                put_if_missing("stamp_duty", f"Rs. {m_nj.group(1)}", line, 0.8)
+
+        # Seller / Vendor & Buyer / Vendee prose clauses
+        m_v = re.search(r"\b(?:Sri|Smt|Shri|Mr|Mrs|M/s)\.?\s+([A-Z][A-Za-z.\s]{2,40}?)(?:,|\s+S/o|\s+W/o|\s+D/o|\s+aged|\s+residing).*?(?:VENDOR|SELLER|TRANSFEROR|DONOR|EXECUTANT)", t, re.IGNORECASE)
+        if m_v:
+            put_if_missing("seller_name", m_v.group(1).strip(), line, 0.88)
+        m_b = re.search(r"\b(?:Sri|Smt|Shri|Mr|Mrs|M/s)\.?\s+([A-Z][A-Za-z.\s]{2,40}?)(?:,|\s+S/o|\s+W/o|\s+D/o|\s+aged|\s+residing).*?(?:VENDEE|PURCHASER|BUYER|TRANSFEREE|DONEE|CLAIMANT)", t, re.IGNORECASE)
+        if m_b:
+            put_if_missing("buyer_name", m_b.group(1).strip(), line, 0.88)
+
+        # Property Boundaries / Schedule line
+        if "property_boundaries" not in found and re.search(r"\b(?:East|North)\s*[:\-]", t, re.IGNORECASE) and re.search(r"\b(?:West|South)\s*[:\-]", t, re.IGNORECASE):
+            put_if_missing("property_boundaries", t.strip(), line, 0.86)
+
+        # Witnesses prose (e.g. "Witnesses: 1. X, 2. Y")
+        m_wit = re.search(r"\bWitness(?:es)?\s*[:\-]\s*([A-Za-z][A-Za-z0-9.,\s&/-]{3,90})", t, re.IGNORECASE)
+        if m_wit:
+            put_if_missing("witness_names", m_wit.group(1).strip(), line, 0.84)
+
+        # 11. Historical Land Register (Bombay-Karnataka Village Form No. 1 / Handwritten RTC)
+        # Record year / period (e.g. "Land Records during 1875-76", "FROM 1968 TO 2001", "ಸನೆ 1875-76")
+        m_yr = re.search(r"\b((?:18|19)\d{2}\s*[-–]\s*\d{2,4})\b", t)
+        if m_yr:
+            put_if_missing("record_year", re.sub(r"\s+", "", m_yr.group(1)).replace("–", "-"), line, 0.92)
+        else:
+            m_yr_span = re.search(r"\bfrom\s+((?:18|19)\d{2})\s+to\s+((?:18|19|20)\d{2})\b", t, re.IGNORECASE)
+            if m_yr_span:
+                put_if_missing("record_year", f"{m_yr_span.group(1)}-{m_yr_span.group(2)}", line, 0.92)
+
+        # Archival form / register title
+        if "form_type" not in found:
+            if re.search(r"hand\s*written\s+rtc", t, re.IGNORECASE):
+                put_if_missing("form_type", "Handwritten RTC (Village Account Form No. 2)", line, 0.92)
+            elif re.search(r"ಭೂಮಿಯ\s*ರಜಿಸ್ಟರ|bhoomiya\s+register", t, re.IGNORECASE):
+                put_if_missing("form_type", "Village Form No. 1 (Bhoomiya Register)", line, 0.9)
+            elif re.search(r"ಗ್ರಾಮ\s*ನಮೂನೆ\s*ನಂಬರು|village\s+form\s+no\.?\s*1|land\s+records\s+during\s+18\d{2}", t, re.IGNORECASE):
+                put_if_missing("form_type", "Village Form No. 1 (Land Register)", line, 0.9)
+
+        # Archival Kannada Taluk / District without colons (e.g. "ತಾಲೂಕ ಗದಗ ಜಿಲ್ಲಾ ಧಾರವಾಡ")
+        m_arch_tal = re.search(r"ತಾಲೂಕ(?:ು)?\s*[:：\-]?\s*([\u0C80-\u0CFF]{2,20})", t)
+        if m_arch_tal:
+            tal_raw = m_arch_tal.group(1).strip()
+            put_if_missing("tehsil", KANNADA_TALUKS.get(tal_raw, tal_raw), line, 0.86)
+        else:
+            for kn_tal, en_tal in KANNADA_TALUKS.items():
+                if kn_tal in t and "ತಾಲೂಕ" in t:
+                    put_if_missing("tehsil", en_tal, line, 0.85)
+                    break
+
+        m_arch_dist = re.search(r"ಜಿಲ್ಲಾ\s*[:：\-]?\s*([\u0C80-\u0CFF]{2,20})", t)
+        if m_arch_dist:
+            dist_raw = m_arch_dist.group(1).strip()
+            put_if_missing("district", KANNADA_DISTRICTS.get(dist_raw, dist_raw), line, 0.86)
+
+        m_mauje = re.search(r"(?:ಮೌಜೆ|ಮೌಜೇ|Mauje)\s*[:：\-]?\s*([\u0C80-\u0CFFA-Za-z]{2,25})", t, re.IGNORECASE)
+        if m_mauje:
+            put_if_missing("village", m_mauje.group(1).strip(), line, 0.84)
+
+    # Cross-populate owner_name <-> buyer_name when buyer/seller parties are extracted
+    doc_type = detect_document_type(full_text)
+    if "owner_name" not in found and "buyer_name" in found:
+        b = found["buyer_name"]
+        found["owner_name"] = Extracted("owner_name", b.value, b.raw, b.ocr_conf, b.label_score, b.bbox, b.source)
+    elif doc_type in ("sale_deed", "registration_agreement") and "buyer_name" not in found and "owner_name" in found:
+        o = found["owner_name"]
+        found["buyer_name"] = Extracted("buyer_name", o.value, o.raw, o.ocr_conf, o.label_score, o.bbox, o.source)
+    elif "owner_name" not in found and "seller_name" in found:
+        s = found["seller_name"]
+        found["owner_name"] = Extracted("owner_name", s.value, s.raw, s.ocr_conf, s.label_score * 0.9, s.bbox, s.source)
+
 
 def extract_fields(lines: list[OcrLine]) -> dict[str, Extracted]:
     schema = load_schema()
@@ -331,3 +516,34 @@ def extract_fields(lines: list[OcrLine]) -> dict[str, Extracted]:
 
     _extract_patterns(lines, by_key, found)
     return found
+
+
+def extract_table_rows(raw_text: str) -> list[dict]:
+    """Reconstruct multi-row joint-holder / parcel entries from tabular RTC text
+    (Singh & Middleton, 2025; Liang et al., 2021)."""
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for line in (raw_text or "").splitlines():
+        t = line.replace("\u200c", "").strip()
+        if len(t) < 4:
+            continue
+        m_holder = (
+            re.search(r"([\u0C80-\u0CFF][\u0C80-\u0CFF\s]{2,35}\s+ಬಿನ್\s+[\u0C80-\u0CFF\s]{2,25})", t)
+            or re.search(r"([\u0C80-\u0CFF][\u0C80-\u0CFF\s]{2,30})(?=\s*(?:ಮೇಲಿನ\s*ಜ|0\.00\.00|0000000|1\.\d{2}\.))", t)
+        )
+        if not m_holder:
+            continue
+        name = re.sub(r"\s{2,}", " ", m_holder.group(1)).strip(" |.,:-")
+        if len(name) < 3 or name in seen or any(w in name for w in ("ನಮೂನೆ", "ವಿಸ್ತೀರ್ಣ", "ಹೆಸರು", "ಕಂದಾಯ")):
+            continue
+        seen.add(name)
+        m_ext = re.search(r"\b(\d{1,2}\.\d{2}\.\d{2}[.,]\d{2})\b", t)
+        m_kh = re.search(r"(?:0\.00\.00[.,]00|0000000|1\.\d{2}\.\d{2}\.\d{2})\s*[| ]\s*(\d{1,5})\b", t)
+        share = "Joint holder (ಮೇಲಿನ ಜಂಟಿ)" if "ಮೇಲಿನ" in t else "Recorded holder"
+        rows.append({
+            "holder_name": name,
+            "extent": m_ext.group(1).replace(",", ".") if m_ext else "",
+            "khata_number": m_kh.group(1) if m_kh else "",
+            "share_note": share,
+        })
+    return rows

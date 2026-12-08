@@ -1,0 +1,2349 @@
+% ==============================================================================
+% Combined Single-File LaTeX Report (VTU BE Mini Project Report)
+% Merged from VTU.cls, watermark.sty, MacroFile1.tex, Thesis.tex, and all chapters
+% ==============================================================================
+
+\begin{filecontents*}{references.bib}
+% ------------------------------------------------------------------------
+%                              BIBLIOGRAPHY FILE
+% ------------------------------------------------------------------------
+%chapter 8
+@misc{kaya2017shear,
+  title={Shear Stiffness and Capacity of Joints Between Precast Wall Elements},
+  author={Kaya, Semiha and Salim, Delvin},
+  year={2017},
+  publisher={Royal Institute of Technology (KTH)
+Department of Civil and Architectural Engineering,
+ISSN 1103-4297,}
+}
+@misc{TERWA,
+  title = {Technical Documentation - Precast Concrete Systems Loop Box},
+  author = {},
+  HOWPUBLISHED  =  {\url{https://www.terwa.com/upload/24/2362/V9.1.02.T.\%20-\%20Terwa\%20Technical\%20Documentation\%20-\%20Loop\%20Box.pdf}},
+  note = {Accessed: 1-3-2021},
+}
+
+@manual{PBS,
+HOWPUBLISHED = "\url{https://www.indiamart.com/proddetail/precast-concrete-23166133930.html}",
+AUTHOR = " Eledea",
+TITLE = "Precast Concrete, Packaging Type",
+note = {Accessed: 1-3-2021}
+}
+@manual{GDP,
+HOWPUBLISHED = "\url{http://www.ecobrick.in/indian_Brick_Sector.aspx}",
+AUTHOR = " Prakash",
+TITLE = "Indian Brick Sector",
+note = {Accessed: 1-3-2021}
+}
+%Israel GD. Determining sample size. Gainesville: University of Florida; 1992. Report No.:Fact Sheet PEOD-6.
+@article{israel1992determining,
+  title={Determining sample size},
+  author={Israel, Glenn D},
+  journal={Gainesville: University of Florida; 1992. Report No.:Fact Sheet
+PEOD-6},
+  year={1992},
+}
+@article{dell2002sample,
+  title={Sample size determination},
+  author={Dell, Ralph B and Holleran, Steve and Ramakrishnan, Rajasekhar},
+  journal={ILAR journal},
+  volume={43},
+  number={4},
+  pages={207--213},
+  year={2002},
+  publisher={Institute for Laboratory Animal Research}
+}
+@article{kumar2016case,
+  title={A case study on use of precast technology for construction of high-rise Buildings},
+  author={Kumar, Ram and Patterson, Manoj and Jain, Sandeep},
+  journal={NTPC Global Energy Technology Summit (GETS)},
+  year={2016}
+}
+@manual{LPS,
+HOWPUBLISHED = "\url{https://www.mgsarchitecture.in/building-materials-products/precast-peb/1922-why-precast-technology-is-important-for-construction.html}",
+AUTHOR = " ",
+TITLE = "Modern Green Structures\& Architects ",
+MONTH = "",
+YEAR = "",
+NOTE = ""
+}
+
+@manual{MM,
+HOWPUBLISHED = "\url{www.marketsandmarkets.com/Market-Reports/prefabricated-construction-market-125074015.html}",
+AUTHOR = " ",
+TITLE = "Markets and Markets ",
+MONTH = "",
+YEAR = "",
+NOTE = ""
+}
+
+
+
+
+
+@manual{FS,
+HOWPUBLISHED = "\url{https://www.cpci.ca/en/precast_solutions/manufacturing/}",
+AUTHOR = " ",
+TITLE = "Canadian Precast/Prestressed Concrete Institute",
+MONTH = "",
+YEAR = "",
+NOTE = "Accessed on 2021-09-4"
+}
+
+@article{nanyam2017implementation,
+  title={Implementation of precast technology in India--opportunities and challenges},
+  author={Nanyam, VPS Nihar and Basu, Riddha and Sawhney, Anil and Vikram, Harsh and Lodha, Gourav},
+  journal={Procedia engineering},
+  volume={196},
+  pages={144--151},
+  year={2017},
+  publisher={Elsevier}
+}
+
+@manual{SW,
+HOWPUBLISHED = "\url{https://esolution-pt.com/show-blog-details/precast-concrete-panels-as-shear-walls-2016-02-28}",
+AUTHOR = "Mohammed Zaid ",
+TITLE = "e-solution, construction \& engineering",
+MONTH = "Feb",
+YEAR = "2016",
+NOTE = ""
+}
+
+%https://theconstructor.org/concrete/lift-slab-construction/6824/
+@manual{LSS,
+HOWPUBLISHED = "\url{https://theconstructor.org/concrete/lift-slab-construction/6824/}",
+AUTHOR = " ",
+TITLE = "the constructor",
+MONTH = "",
+YEAR = "",
+NOTE = ""
+}
+@article{ansys2004ansys,
+  title={ANSYS user’s manual},
+  author={Ansys, INC},
+  journal={ANSYS Inc., Southpointe},
+  volume={275},
+  pages={18},
+  year={2004}
+}
+@article{willam1975constitutive,
+  title={Constitutive model for the triaxial behaviour of concrete},
+  author={Willam, Kaspar J},
+  journal={Proc. Intl. Assoc. Bridge Structl. Engrs},
+  volume={19},
+  pages={1--30},
+  year={1975}
+}
+@inproceedings{standard2011building,
+  title={Building Code Requirements for Structural Concrete (ACI 318-11)},
+  author={Standard, An ACI},
+  booktitle={American Concrete Institute},
+  year={2011}
+}
+@article{commitee2004pci,
+  title={PCI design Handbook precast/prestressed Concrete},
+  author={Commitee, PCI Industry Handbook},
+  journal={Chicago, Illinois: Prototype Type structure description},
+  year={2004}
+}
+
+
+@article{basu2009weibull,
+  title={Is Weibull distribution the most appropriate statistical strength distribution for brittle materials?},
+  author={Basu, Bikramjit and Tiwari, Devesh and Kundu, Debasis and Prasad, Rajesh},
+  journal={Ceramics International},
+  volume={35},
+  number={1},
+  pages={237--246},
+  year={2009},
+  publisher={Elsevier}
+}
+@article{bhuiyan2020tensile,
+  title={Tensile Strength Study of Stainless-Steel using Weibull Distribution},
+  author={Bhuiyan, Md Shahnewaz and Anzum, Tanzida and Hasan, Forhad-Ul and Rahman, M Azizur},
+   journal={MIST International Journal of Science and Technology},
+  volume={8},
+  number={2},
+  pages={1-6},
+  year={2020},
+  publisher={R\&D Wing, MIST}
+}
+@article{yang2019sample,
+  title={Sample sizes based on Weibull distribution and normal distribution for FRP tensile coupon test},
+  author={Yang, Yongxin and Li, Weijie and Tang, Wenshui and Li, Biao and Zhang, Dengfeng},
+  journal={Materials},
+  volume={12},
+  number={1},
+  pages={126},
+  year={2019},
+  publisher={Multidisciplinary Digital Publishing Institute}
+}
+@article{fallah2020review,
+  title={A Review of Seismic Response of Precast Structures},
+  author={Fallah, Ali and Vafaei, Mohammadreza and Alih, Sophia C},
+  journal={IJERT},
+  volume={13},
+  number={10},
+  pages={2694--2705},
+  year={2020}
+}
+@article{holly2020connections,
+  title={Connections and joints in precast concrete structures},
+  author={Holly, Ivan and Abrahoim, Iyad},
+  journal={Slovak Journal of Civil Engineering},
+  volume={28},
+  number={1},
+  pages={49--56},
+  year={2020},
+  publisher={De Gruyter Poland}
+}
+@article{rakoczy2013reliability,
+  title={Reliability-based sensitivity analysis for prestressed concrete girder bridges.},
+  author={Rakoczy, Anna M and Nowak, Andrzej S},
+  journal={PCI journal},
+  volume={58},
+  number={4},
+  year={2013}
+}
+
+
+@proceedings{biswalexperimental,
+   author={Biswal, A and Prasad, A Meher and Sengputa, AK},
+   title={AN EXPERIMENTAL INVESTIGATION AND MODELLING OF SHEAR BEHAVIOUR OF VERTICAL JOINTS BETWEEN PRECAST PANELS},
+  booktitle =    "Proceedings of 16th World Conference on Earthquake",
+  publisher =    {WCEE2017},
+  venue =        {Santiago, Chile},
+  month =        {Jan},
+  year =         {2017},
+  isbn =         {WCEE2017-3599},
+}
+
+@article{vaghei2017development,
+  title={Development of a new connection for precast concrete walls subjected to cyclic loading},
+  author={Vaghei, Ramin and Hejazi, Farzad and Taheri, Hafez and Jaafar, Mohd Saleh and Aziz, Farah Nora Aznieta Abdul},
+  Conference={16th World Conference on Earthquake, 16WCEE 2017},
+  year={2017},
+}
+@article{zhou2020experimental,
+  title={Experimental and numerical investigation on failure behavior of ring joints in precast concrete shear walls},
+  author={Zhou, Jian and Zhi, Xudong and Fan, Feng and Jiao, Anliang and Qian, Hongliang},
+  journal={Advances in Structural Engineering},
+  volume={23},
+  number={1},
+  pages={118--131},
+  year={2020},
+  publisher={SAGE Publications Sage UK: London, England}
+}
+@article{ahilan2016experimental,
+  title={Experimental investigation of vertical connections in precast wall panel under shear load},
+  author={Ahilan, R and Anandhi, S and Govindharajan, V},
+  journal={Int J Sci Technol Eng},
+  volume={2},
+  number={12},
+  pages={217--222},
+  year={2016}
+}
+@article{wu2015flexural,
+  title={Flexural capacity calculation approach for precast grouted shear wall influenced by joint interface displacements},
+  author={Wu, Dong-yue and Liang, Shu-ting and Guo, Zheng-xing and Zhu, Xiao-jun},
+  journal={Advances in materials science and engineering},
+  volume={2015},
+  year={2015},
+  publisher={Hindawi}
+}
+
+@inproceedings{olmati2013blast,
+  title={Blast resistance of reinforced precast concrete walls under uncertainty},
+  author={Olmati, Pierluigi and Trasborg, Patrick and Naito, Clay and Bontempi, Franco},
+  booktitle={Critical Infrastructure Symposium, West Point, New York},
+  volume={11(3)},
+  pages={197--212},
+  year={2013},
+  organization={Citeseer}
+}
+
+
+@article{taheri2016new,
+  title={New precast wall connection subjected to rotational loading},
+  author={Taheri, Hafez and Hejazi, Farzad and Vaghei, Ramin and Jaafar, Mohd Saleh and Ali, Abang Abdullah Aabang},
+  journal={Periodica Polytechnica Civil Engineering},
+  volume={60},
+  number={4},
+  pages={547--560},
+  year={2016}
+}
+@article{vaghei2019performance,
+  title={Performance of loop connection in precast concrete walls subjected to lateral loads},
+  author={Vaghei, Ramin and Hejazi, Farzad and Firoozi, Ali Akbar and Jaafar, Mohd Saleh},
+  journal={International Journal of Civil Engineering},
+  volume={17},
+  number={3},
+  pages={397--426},
+  year={2019},
+  publisher={Springer}
+}
+@article{sakka2014structural,
+  title={Structural reliability of existing structures: a case study},
+  author={Sakka, Z and Assakkaf, I and Al-Yaqoub, T and Parol, J},
+  journal={Moment (kN. m)},
+  volume={4},
+  number={95},
+  pages={641},
+  year={2014},
+  publisher={Citeseer}
+}
+
+
+@book{bookRR,
+  title={Reliability based analysis and design for Civil engineers },
+  author={Devaraj, V and Ravindra, R},
+  ISBN="9789385909801",
+  year={2017},
+  publisher={I.K international publishing house}
+}
+@article{part1nowak2003calibration,
+  title={Calibration of design code for buildings (ACI 318): Part 1-Statistical models for resistance},
+  author={Nowak, Andrzej S and Szerszen, Maria M},
+  journal={ACI Structural Journal},
+  volume={100},
+  number={3},
+  pages={377--382},
+  year={2003},
+  publisher={New York}
+}
+
+@article{el2017web,
+  title={Web shear strengthening technique of deep precast prestressed hollow core slabs under truck loads},
+  author={El-Arab, Islam M Ezz},
+  journal={Journal of Building Construction and Planning Research},
+  volume={5},
+  number={4},
+  pages={129--145},
+  year={2017},
+  publisher={Scientific Research Publishing}
+}
+@article{part2szerszen2003calibration,
+  title={Calibration of design code for buildings (ACI 318): Part 2-Reliability analysis and resistance factors},
+  author={Szerszen, Maria M and Nowak, Andrzej S},
+  journal={ACI Structural Journal},
+  volume={100},
+  number={3},
+  pages={383--391},
+  year={2003},
+  publisher={New York}
+}
+@article{patil2010empirical,
+  title={An Empirical Expression for Reliability Index of Flanged RC Beams in Limit State of Deflection.},
+  author={Patil, Ravindra P and Manjunath, K},
+  journal={International Journal of Performability Engineering},
+  volume={6},
+  number={4},
+  pages={373--380},
+  year={2010},
+}
+@inproceedings{koyankin2018assessment,
+  title={Assessment of structural reliability of precast concrete buildings},
+  author={Koyankin, Alexandr and Mitasov, Valeriy},
+  booktitle={MATEC Web of Conferences},
+  volume={143},
+  pages={01001},
+  year={2018},
+  organization={EDP Sciences}
+}
+@article{seo2010reliability,
+  title={Reliability-based structural safety evaluation of reinforced concrete members},
+  author={Seo, Daewon and Shin, Sungwoo and Han, Byumseok},
+  journal={Journal of Asian architecture and building engineering},
+  volume={9},
+  number={2},
+  pages={471--478},
+  year={2010},
+  publisher={ARCHITECTURAL INSTITUTE OF JAPAN (AIJ), ARCHITECTURAL INSTITUTE OF KOREA~…}
+}
+@article{goutham2016reliability,
+  title={RELIABILITY ANALYSIS OF GRID FLOOR SLABS},
+  author={Goutham, D.R and Manjunath, K},
+  
+  journal={International Research Journal of Engineering and Technology},
+  volume={3},
+  number={6},
+  pages={1876--1882},
+year={2016}}
+@article{bergman1984estimation,
+  title={On the estimation of the Weibull modulus},
+  author={Bergman, Bill},
+  journal={Journal of Materials Science Letters},
+  volume={3},
+  number={8},
+  pages={689--692},
+  year={1984},
+  publisher={Springer}
+}
+@article{datsiou2018weibull,
+  title={Weibull parameter estimation and goodness-of-fit for glass strength data},
+  author={Datsiou, Kyriaki Corinna and Overend, Mauro},
+  journal={Structural Safety},
+  volume={73},
+  pages={29--41},
+  year={2018},
+  publisher={Elsevier}
+}
+@article{liu2019system,
+  title={System reliability evaluation of prefabricated RC hollow slab Bridges considering hinge joint damage based on modified AHP},
+  author={Liu, Hanbing and Wang, Xirui and Tan, Guojin and He, Xin and Luo, Guobao},
+  journal={Applied Sciences},
+  volume={9},
+  number={22},
+  pages={4841},
+  year={2019},
+  publisher={Multidisciplinary Digital Publishing Institute}
+}
+
+b@misc{handbook1999precast,
+  title={Precast and prestressed concrete},
+  author={Handbook, PCI Design and others},
+  year={1999},
+  publisher={Precast/Prestressed Concrete Institute, Chicago, IL}
+}
+@misc{recommendations2008fip,
+  title={FIP Recommendations: Structural connections for precast concrete buildings},
+  author={Recommendations, FIP},
+  year={2008},
+  publisher={International Federation for Structural concrete (fib)}
+}
+@article{IS10262_2009,
+  title={{IS 10262: 2009}, Concrete Mix Proportioning Guidelines},
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  year={2009}
+}
+@article{IS12089_1987,
+  title={{IS 12089: 1987}, SPECIFICATION FOR GRANULATED SLAG FOR THE MANUFACTURE OF
+PORTLAND SLAG CEMENT },
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  year={1987}
+}
+
+@article{IS:4031_1988 ,
+  title={{IS:4031 – 1988} ,  Methods of physical tests for hydraulic cement
+PART III },
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  year={1988}
+}
+@article{IS2386_1963 ,
+  title={{IS 2386:1963} , METHODS OF TEST FOR
+AGGREGATES FOR CQNCRETE
+PART III },
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  year={1963}
+}
+@article{BS6319_1984,
+  title={{BS 6319:Part 4}, Testing of resin compositions for use in construction - Method for measurement of bond strength (slant shear method)},
+  author={Standard, British},
+  journal={British Standards Institution },
+  year={1984}
+}
+
+ % title={IS 10262: 2009, Concrete Mix Proportioning Guidelines},
+ % author={Standard, Indian},
+ % journal={Bureau of Indian Standards},
+ % year={2009}
+%}
+@article{IS10297_1982,
+  title={{IS 10297:} Code of practice for design and construction of floors and roofs using precast reinforced/prestressed concrete ribbed or cored slab unit},
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  year={1982}
+}
+@article{code2875,
+  title={{IS 875} (Part 2)-1987.},
+  author= {BIS},
+  journal={Code of Practice for design loads (other than earthquake) for building and structure},
+  volume={2},
+  year={1987}
+}
+@article{alghuff2019comparative,
+  title={Comparative study of static and response spectrum methods for seismic analysis of regular RC buildings},
+  author={Alghuff, Ahmed Yousef and Shihada, Samir Mohammed and Tayeh, Bassam A},
+  journal={Journal of applied sciences},
+  volume={19},
+  number={5},
+  pages={495--503},
+  year={2019}
+}
+@article{jogdandseismic,
+  title={Seismic Behavior of Precast Building},
+  author={Jogdand, Nitesh M and Murnal, PB},
+  journal={Journal of Civil Engineering and Environmental Technology"},
+  volume={2},
+  number={10},
+  pages={34--37},
+  year={2015}
+}
+
+@article{IS114477_1985,
+  title={{IS 11447:} Code of practice for construction with
+large panel prefabricates },
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  year={1985}
+}
+@article{weibull1951statistical,
+  title={A statistical distribution function of wide applicability},
+  author={Weibull, Waloddi and others},
+  journal={Journal of applied mechanics},
+  volume={18},
+  number={3},
+  pages={293--297},
+  year={1951},
+  publisher={New York}
+}
+
+@techreport{aci2005building,
+   author={ACI Committee},
+  title={Building code requirements for structural concrete (ACI 318-05) and commentary (ACI 318R-05)},
+  institution = {American Concrete Institute},
+   year={2005}
+}
+
+@techreport{aci2008building,
+  title={Building code requirements for structural concrete ({ACI 318-08}) and commentary},
+  author={ACI Committee and International Organization for Standardization},
+ journal={American Concrete Institute},
+   year={2008}
+}
+%To be updated 
+%ACI Committee 318. Building code requirements for structural concrete (ACI 318-05) and commentary (ACI318R-05). American Concrete Institute, Farmington Hills, MI, 2005; 443.
+
+
+@article{reka2016pghc,
+  title={Experimental Investigations of prestressed hollow core slabs and grouted hollow core slabs},
+  author={B. Rekha and R. Ravindra and  Prashanth Kumar},
+  journal={Journal of Structural engineering and management},
+  volume={3},
+  number={3},
+  pages={16--21},
+  year={2016}
+}
+@article{reka2017pct,
+  title={Prefabricated Concrete Technology- Perspectives and Challenges},
+  author={B. Rekha and R. Ravindra},
+  journal={International Journal of
+Advances in Scientific Research and Engineering},
+  volume={3},
+  number={1},
+  pages={444-452},
+  year={2017}
+}
+@article{John1992response,
+  title={Response of Hollow-core slab floors to Concentrated Loads},
+  author={John F. Stanton},
+  journal={PCI J},
+  volume={9},
+  pages={98–-113},
+  year={1992},
+  publisher={Elsevier}
+}
+@article{rahman2012flexural,
+  title={Flexural and shear strength of prestressed precast hollow-core slabs},
+  author={Rahman, MK and Baluch, MH and Said, MK and Shazali, MA},
+  journal={Arabian Journal for Science and Engineering},
+  volume={37},
+  number={2},
+  pages={443--455},
+  year={2012},
+  publisher={Springer}
+}
+@article{al2006numerical,
+  title={Numerical analysis of reinforced concrete hollow-core slabs},
+  author={Al-Azzawi, Adel A and Abed, Sadeq Aziz},
+  journal={ARPN Journal of Engineering and Applied Sciences},
+  volume={11},
+  number={5},
+  pages={9284-9296},
+  year={2006}
+}
+@inproceedings{deeb2012finite,
+  title={Finite element modeling of pre-stressed hollow core slabs},
+  author={Deeb, Ali N and Tarkhan, M and El-Tehewy, EM},
+  booktitle={The International Conference on Civil and Architecture Engineering},
+  number={9th International Conference on Civil and Architecture Engineering},
+  organization={Military Technical College},
+  volume={9},
+  pages={1--12},
+  year={2012}
+}
+@article{sreejith2017flexural,
+  title={Flexural behaviour of prestressed hollow slab},
+  author={Sreejith, VS and Sirajuddin, M},
+  journal={International Journal of Civil Engineering and Technology (IJCIET)},
+  volume={8},
+  number={3},
+  pages={90--99},
+  year={2017}
+}
+@article{walraven1983bearing,
+  title={The bearing capacity for prestressed hollow core slabs},
+  author={Walraven, Joost C and MERCX, WP M},
+  journal={Heron (Delft)},
+  volume={28},
+  number={3},
+  pages={1--46},
+  year={1983}
+}
+@article{aswad1992behavior,
+  title={Behavior of Hollow-Core Slabs Subject to Edge Loads},
+  author={Aswad, Alex and Jacques, Francis J},
+  journal={PCI Journal},
+  volume={37},
+  number={2},
+  pages={72-84},
+  year={1992}
+}
+
+@book{ranganathan1990reliability,
+  title={Reliability analysis and design of structures},
+  author={Ranganathan, R},
+  ISBN={978-8172248512},
+  year={1990},
+  publisher={Tata McGraw-Hill}
+}
+@article{brunesi2015evaluation,
+  title={Evaluation of the shear capacity of precast-prestressed hollow core slabs: numerical and experimental comparisons},
+  author={Brunesi, E and Bolognini, D and Nascimbene, R},
+  journal={Materials and Structures},
+  volume={48},
+  number={5},
+  pages={1503--1521},
+  year={2015},
+  publisher={Springer}
+}
+@inproceedings{mollmann2007reliability,
+  title={Reliability analysis of a dike failure},
+  author={M{\"o}llmann, AFD and Vermeer, PA},
+  booktitle={Proceedings of the 18th European Young Geotechnical Engineers’ Conference. Ancona},
+  year={2007},
+  organization={Citeseer}
+}
+@article{al2017investigation,
+  title={Investigation of the behavior of reinforced concrete hollow-core thick slabs},
+  author={"Al-Azzawi, Adel A and Abed, Sadeq A"},
+  journal={Computers and Concrete},
+  volume={19},
+  number={5},
+  pages={567--577},
+  year={2017},
+  publisher={Techno-Press}
+}
+@article{hoogenboom2005analysis,
+  title={Analysis of hollow-core slab floors},
+  author={Hoogenboom, PCJ},
+  journal={Heron, 50 (3)},
+  year={2005}
+}
+@incollection{fallon1999behaviour,
+  title={THE BEHAVIOUR OF HOLLOWCORE FLOOR SLABS},
+  author={Fallon, E and Robinson, JC},
+  booktitle={Innovation in Concrete Structures: Design and Construction},
+    publisher={Thomas Telford Publishing},
+  pages={507--518},
+  year={1999},
+}
+@article{derkowski2013shear,
+  title={Shear capacity of prestressed hollow core slabs on flexible supports},
+  author={Derkowski, Wit and Surma, Mateusz},
+  journal={Czasopismo Techniczne. Budownictwo},
+  volume={110},
+  number={2-B},
+  pages={3--12},
+  year={2013}
+}
+@inproceedings{belletti2003non,
+  title={Non-linear analysis of prestressed hollow core slabs},
+  author={Belletti, B and Bernardi, P and Cerioni, R and Iori, I},
+  booktitle={Proceedings of ISEC-02 (International Structural Engineering and Construction Conference), Roma (Italy)},
+  volume={2},
+  pages={1083--1089},
+  year={2003}
+}
+@article{haruna2014flexural,
+  title={Flexural Behavior of Precast Prestressed Concrete Hollow Core Slabs with Cast-in-Place Concrete Topping},
+  author={Haruna, Sadi {\.I}brahim},
+  Journal={Master thesis ,Atılım University},
+  year={2014}
+}
+
+
+%chapter 6
+@inproceedings{engstrom2005design,
+  title={Design of structural connections for precast concrete buildings},
+  author={Engstr{\"o}m, Bj{\"o}rn},
+  booktitle={Betonwerk+ Fertigteil-Technik},
+  volume={2},
+  pages={62--63},
+  year={2005}
+}
+@book{baniotopoulos2000paramount,
+  title={The Paramount Role of Joints into the Reliable Response of Structures: From the Classic Pinned and Rigid Joints to the Notion of Semi-rigidity:[proceedings of the NATO Advanced Research Workshop... Ouranoupolis, Greece, May 21-23, 2000]},
+  author={Baniotopoulos, CC and Wald, F},
+  volume={4},
+  year={2000},
+  publisher={Springer Science \& Business Media}
+}
+@inproceedings{birkeland1966connections,
+  title={Connections in precast concrete construction},
+  author={Birkeland, Philip W and Birkeland, Halvard W},
+  booktitle={Journal Proceedings},
+  volume={63},
+  number={3},
+  pages={345--368},
+  year={1966}
+}
+@article{raodesign,
+  title={DESIGN AND ANALYSIS OF MULTI STOREYED BUILDING UNDER STATIC AND DYNAMIC LOADING CONDITIONS USING WITH E-TABS},
+  author={Rao, P K and Laxmi, A Dhana},
+  journal={International Journal of Technical Research and Applications},
+  volume={4},
+  pages={1-5},
+  year={2016}
+}
+@article{sallal2018design,
+  title={Design and analysis ten storied building using ETABS software-2016},
+  author={Sallal, Ali Kadhim},
+  journal={International Journal of Research in Advanced Engineering and Technology},
+  volume={4},
+  Number={2},
+  pages={21--27},
+  year={2018}
+}
+@article{standard15916criteria,
+  title={ Indian Standard Code of Practice for Construction with Large Panel Prefabricates},
+  author= {IS},
+  journal={Bureau of Indian Standards},
+  volume={1},
+  year={2011}
+}
+@article{standard11447criteria,
+  title={ Indian Standard Code of Practice for Construction with Large Panel Prefabricates},
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  volume={1},
+  year={1985}
+}
+
+
+@book{elliott2013multi,
+  title={Multi-storey precast concrete framed structures},
+  author={Elliott, Kim S and Jolly, Colin},
+  year={2013},
+  publisher={Wiley}
+}
+@article{wang2014research,
+  title={Research Status and Prospect of the Connection Joint of the Prefabricated Shear Wall Structure},
+  author={Wang, Tan and Dou, Lijun and Yuan, Zhiren},
+  journal={Journal of Chemical and Pharmaceutical Research},
+  volume={6},
+  number={6},
+  pages={2697--2700},
+  year={2014}
+}
+@article{bljuger1984wall,
+  title={Wall-clamping of floor slabs},
+  author={Bljuger, F},
+  journal={Building and Environment},
+  volume={19},
+  number={3},
+  pages={157--161},
+  year={1984},
+  publisher={Elsevier}
+}
+
+@article{bindurani2013analysis,
+  title={Analysis of Precast Multistoried Building--A Case Study},
+  author={Bindurani, P and Prasad, Meher A and Sengupta, Amlan},
+  journal={International Journal of Innovative Research in Science, Engineering and Technology},
+  volume={2},
+  number={1},
+  pages={294--302},
+  year={2013}
+}
+
+@article{basu2009weibull,
+  title={Is Weibull distribution the most appropriate statistical strength distribution for brittle materials?},
+  author={Basu, Bikramjit and Tiwari, Devesh and Kundu, Debasis and Prasad, Rajesh},
+  journal={Ceramics International},
+  volume={35},
+  number={1},
+  pages={237--246},
+  year={2009},
+  publisher={Elsevier}
+}
+
+@article{vaghei2017development,
+  title={Development of a new connection for precast concrete walls subjected to cyclic loading},
+  author={Vaghei, Ramin and Hejazi, Farzad and Taheri, Hafez and Jaafar, Mohd Saleh and Aziz, Farah Nora Aznieta Abdul},
+  Conference={16th World Conference on Earthquake, 16WCEE 2017},
+  year={2017},
+}
+@article{zhou2020experimental,
+  title={Experimental and numerical investigation on failure behavior of ring joints in precast concrete shear walls},
+  author={Zhou, Jian and Zhi, Xudong and Fan, Feng and Jiao, Anliang and Qian, Hongliang},
+  journal={Advances in Structural Engineering},
+  volume={23},
+  number={1},
+  pages={118--131},
+  year={2020},
+  publisher={SAGE Publications Sage UK: London, England}
+}
+
+
+@article{taheri2016new,
+  title={New precast wall connection subjected to rotational loading},
+  author={Taheri, Hafez and Hejazi, Farzad and Vaghei, Ramin and Jaafar, Mohd Saleh and Ali, Abang Abdullah Aabang},
+  journal={Periodica Polytechnica Civil Engineering},
+  volume={60},
+  number={4},
+  pages={547--560},
+  year={2016}
+}
+@article{vaghei2019performance,
+  title={Performance of loop connection in precast concrete walls subjected to lateral loads},
+  author={Vaghei, Ramin and Hejazi, Farzad and Firoozi, Ali Akbar and Jaafar, Mohd Saleh},
+  journal={International Journal of Civil Engineering},
+  volume={17},
+  number={3},
+  pages={397--426},
+  year={2019},
+  publisher={Springer}
+}
+@article{sakka2014structural,
+  title={Structural reliability of existing structures: a case study},
+  author={Sakka, Z and Assakkaf, I and Al-Yaqoub, T and Parol, J},
+  journal={Moment (kN. m)},
+  volume={4},
+  number={95},
+  pages={641},
+  year={2014},
+  publisher={Citeseer}
+}
+
+
+@article{surekha2014analysis,
+  title={Analysis and connection designs of precast load bearing wall},
+  author={Surekha, A and Chaitanya, KJD and Arunakanthi, E},
+  journal={IJRET: International Journal of Research in Engineering and Technology},
+  volume={3},
+  number={9},
+  pages={449--457},
+  year={2014}
+}
+@article{sakka2014structural,
+  title={Structural reliability of existing structures: a case study},
+  author={Sakka, Z and Assakkaf, I and Al-Yaqoub, T and Parol, J},
+  journal={Moment (kN. m)},
+  volume={4},
+  number={95},
+  pages={641},
+  year={2014},
+  publisher={Citeseer}
+}
+@book{booknowak,
+  title={Reliability of structures},
+  author={Nowak, Andrzej S and Collins, Kevin R},
+  ISBN={ 978-0415675758},
+  year={2012},
+  publisher={CRC Press}
+}
+
+@incollection{celik2000observed,
+  title={Observed Beam-Column Joint Failures During 17 August 1999 Kocaeli and 12 November 1999 Duzce, Turkey Earthquakes},
+  author={Celik, OC},
+  booktitle={The Paramount Role of Joints into the Reliable Response of Structures},
+  pages={197--206},
+  year={2000},
+  publisher={Springer}
+}
+
+@article{part2szerszen2003calibration,
+  title={Calibration of design code for buildings ({ACI 318}): Part 2-Reliability analysis and resistance factors},
+  author={Szerszen, Maria M and Nowak, Andrzej S},
+  journal={ACI Structural Journal},
+  volume={100},
+  number={3},
+  pages={383--391},
+  year={2003},
+  publisher={New York}
+}
+@article{vaghei2014evaluate,
+  title={Evaluate performance of precast concrete wall to wall connection}, 
+  author={Vaghei, Ramin and Hejazi, Farzad and Taheri, Hafez and Jaafar, Mohd Saleh and Ali, Abang Abdullah Abang},
+  journal={APCBEE procedia},
+  volume={9},
+  pages={285--290},
+  year={2014},
+  publisher={Elsevier}
+}
+@article{biswal2015investigation,
+  title={Investigation of shear behaviour of vertical joints between precast concrete wall panels},
+  author={Biswal, Aparup and Prasad, A Meher and Sengupta, Amlan K},
+  journal={Advances in Structural Engineering},
+  pages={2323--2332},
+  year={2015},
+}
+@article{rossley2014behaviour,
+  title={Behaviour of precast walls connection subjected to shear load},
+  author={Rossley, N and Aziz, FNAA and Chew, HC and others},
+  journal={Journal of Engineering Science and Technology},
+  volume={10},
+  pages={142--150},
+  year={2014}
+}
+
+@article{kumar2013analysis,
+  title={Analysis of multi storey building with precast load bearing walls},
+  author={Kumar, Chaitanya JD and Venkat, Lute},
+  journal={International Journal of Civil and Structural Engineering},
+  volume={4},
+  number={2},
+  pages={147-157},
+  year={2013},
+  publisher={Citeseer}
+}
+
+@article{farsangi2010connections,
+  title={Connections behaviour in precast concrete structures due to seismic loading},
+  author={FARSANG{\.I}, Ehsan},
+  journal={Gazi University Journal of Science},
+  volume={23},
+  number={3},
+  pages={315--325},
+  year={2010}
+}
+@article{code1875,
+  title={{IS} 875 (Part 1)-1987.},
+  author={ BIS},
+  journal={Code of Practice For Design Loads (Other
+Than Earthquake)For Buildings And Structures},
+  volume={1},
+  year={1987}
+}
+@article{code1893,
+  title={{IS} 1893 (Part 1)-2002.“},
+  author={Code, BIS},
+  journal={Criteria for Earthquake Resistant design of structures ", Part},
+  volume={1},
+  year={2002}
+}
+@article{code11447,
+  title={{IS} 11447 (Part 1)-1985.“},
+  author={Code, BIS},
+  journal={Indian standard code of practice
+for construction with large panel prefabricates ", Part},
+  volume={1},
+  year={1985}
+}
+@article{code1893general,
+  title={{IS} 1893 (Part 1)-2016.“},
+  author={Code, BIS},
+  journal={Criteria for Earthquake Resistant design of structures-General provisions and buildings ", Part},
+  volume={1},
+  year={2016}
+}
+
+
+
+@book{anderson2007prefab,
+  title={Prefab prototypes: Site-specific design for offsite construction},
+  author={Anderson, Mark and Anderson, Peter},
+  year={2007},
+  publisher={Princeton Architectural Press}
+}
+
+@article{pavese2011experimental,
+  title={Experimental assessment of the seismic performance of a prefabricated concrete structural wall system},
+  author={Pavese, Alberto and Bournas, Dionysios A},
+  journal={Engineering Structures},
+  volume={33},
+  number={6},
+  pages={2049--2062},
+  year={2011},
+  publisher={Elsevier}
+}
+@article{thagaragunta2014analysis,
+  title={Analysis and Design of a G+ 7 storeyed Precast Building},
+  author={Thagaragunta, Khaja Rasool and Santhi, M Helen},
+  journal={Vellore Institute of Technology, Vellore},
+  year={2014}
+}
+@article{standard1893criteria,
+  title={Criteria for earthquake resistant design of structures},
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards, Part},
+  volume={1},
+  year={1893}
+}
+
+@article{standard1987code,
+  title={Code of practice for design loads (other than earthquake) for buildings and structures},
+  author={Standard, Indian},
+  journal={part, Wind loads (second revision), {IS-875--1987}. Published by Bureau of Indian Standards, New Delhi-110002},
+  year={1987}
+}
+@article{standard1987875,
+  title={{IS875} (part-3), Code of Practice for the Design Loads (other than earthquake) for Buildings and Structures—Wind Loads},
+  author={Standard, Indian},
+  journal={New Delhi: Bureau of Indian Standards},
+  year={1987}
+}
+@article{yan2018experimental,
+  title={Experimental study of a new precast prestressed concrete joint},
+  author={Yan, Xueyuan and Wang, Suguo and Huang, Canling and Qi, Ai and Hong, Chao},
+  journal={Applied Sciences},
+  volume={8},
+  number={10},
+  pages={1871},
+  year={2018},
+  publisher={Multidisciplinary Digital Publishing Institute}
+}
+@inproceedings{koyankin2018assessment,
+  title={Assessment of structural reliability of precast concrete buildings},
+  author={Koyankin, Alexandr and Mitasov, Valeriy},
+  booktitle={MATEC Web of Conferences},
+  volume={143},
+  pages={01001},
+  year={2018},
+  organization={EDP Sciences}
+}
+
+%>>>>To Be deleted>>>>>>>>>>>>>>>>
+@ARTICLE{Kumar17,
+  author = {S Pramod Kumar, Vinay N.A , Narendra T.V},
+  title = {Health Monitoring and Logging System for Patients using Wireless
+	Standalone Network},
+  journal = {International Journal of Advanced Research in Computer Science and
+	Software Engineering (IJARCSSE)},
+  year = {2017},
+  volume = {7},
+  pages = {806-814},
+  number = {5},
+  doi = {10.23956/ijarcsse/V7I5/0190},
+  owner = {pramo},
+  timestamp = {2018.07.23}
+}
+
+
+@article{pavese2011experimental,
+  title={Experimental assessment of the seismic performance of a prefabricated concrete structural wall system},
+  author={Pavese, Alberto and Bournas, Dionysios A},
+  journal={Engineering Structures},
+  volume={33},
+  number={6},
+  pages={2049--2062},
+  year={2011},
+  publisher={Elsevier}
+}
+@article{thagaragunta2014analysis,
+  title={Analysis and Design of a G+ 7 storeyed Precast Building},
+  author={Thagaragunta, Khaja Rasool and Santhi, M Helen},
+  journal={Vellore Institute of Technology, Vellore},
+  year={2014}
+}
+@article{standard1893criteria,
+  title={Criteria for earthquake resistant design of structures},
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards, Part},
+  volume={1},
+  year={1893}
+}
+@article{standard11447criteria,
+  title={ Indian Standard Code of Practice for Construction with Large Panel Prefabricates},
+  author={Standard, Indian},
+  journal={Bureau of Indian Standards},
+  volume={1},
+  year={1985,reaffirmed 2003}
+}
+
+@article{standard1987code,
+  title={Code of practice for design loads (other than earthquake) for buildings and structures},
+  author={Standard, Indian},
+  journal={part, Wind loads (second revision), {IS-875--1987}. Published by Bureau of Indian Standards, New Delhi-110002},
+  year={1987}
+}
+@article{standard1987875,
+  title={{IS875} (part-3), Code of Practice for the Design Loads (other than earthquake) for Buildings and Structures—Wind Loads},
+  author={Standard, Indian},
+  journal={New Delhi: Bureau of Indian Standards},
+  year={1987}
+}
+
+@article{patil2013seismic,
+  title={Seismic analysis of high-rise building by response spectrum Method},
+  author={Patil, SS and Ghadge, SA and Konapure, CG and Ghadge, CA},
+  journal={International Journal of Computational Engineering Research},
+  volume={3},
+  number={3},
+  pages={272--279},
+  year={2013},
+  publisher={Citeseer}
+}
+@article{krishna2015analysis,
+  title={Analysis and Design of Multi Storied Building by Using Etabs Software},
+  author={Krishna, Varikuppala and Chandrashekar, Rajashekar},
+  journal={Vardhaman College of Engineering Hyderbad. ISSN},
+  pages={2277--8179},
+  year={2015}
+}
+@article{jose2017analysis,
+  title={Analysis And Design Of Commercial Building Using Etabs},
+  author={Jose, Ragy and Mathew, Restina and Devan, Sandra and Venu, Sankeerthana and YS, Mohith},
+  journal={International Research Journal of Engineering and Technology},
+  Volume= {4},
+  number={6},
+  pages={625-630},
+  year={2017}
+}
+@article{rekha2017prefabricated,
+  title= {Prefabricated Concrete Technology- Perspectives and Challenges},
+  author={Rekha B, R Ravindra},
+  journal={International Journal of Advances in Scientific Research and Engineering},
+  volume={3},
+  number={1},
+  pages={444-452},
+  year={2017}
+}
+
+%||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+
+@ARTICLE{Mostafa:VC,
+  author = "Y S Abu Mostafa",
+  title = "The Vapnik-Chervonenkis Dimension: Information verses Complexity in Learning",
+  journal = "Neural Computation",
+  volume = "1",
+  pages = "312-317",
+  year = "1989"
+}
+%
+@ARTICLE{Rumelhart-Hinton-Williams:MLP,
+ author={D E Rumelhart and G E Hinton and R J Williams},
+ title={Learning internal representation by error propagation},
+ journal={Parallel distributed processing: Explorations in the microstructures of cognition},
+ volume={1},
+ publisher={MIT press, Cambridge, MA},
+ year={1986}
+}
+%
+@ARTICLE{Moody-Darken:RBF,
+  author = "J E Moody and C Darken",
+  title = "Fast learning in networks of locally tuned processing units",
+  journal = "Neural Computation",
+  volume = "1",
+  pages = "281-294",
+  year = "1989"
+}
+@article{el2002reliability,
+  title={Reliability-based analysis of precast concrete inserts},
+  author={El-Dash, Karim M},
+  journal={Scientific Magazine of Ain Shams University},
+  volume={37},
+  number={1},
+  pages={33--50},
+  year={2002}
+}
+%
+%-------------------------------------INPROCEEDINGS-----------------------------
+%
+@INPROCEEDINGS{Slade-Gedeon:AL,
+  author = "P Slade and T D Gedeon",
+  title = "Bimodal Distribution Removal",
+  booktitle = "IWANN",
+  pages = "249-254",
+  year = "1993"
+}
+%
+%-------------------------------------TECHREPORT-----------------------------
+%
+@TECHREPORT{Minsky-Papert:Neuron,
+ author={Minsky M and Papert S},
+ title={Perceptrons: An introduction to computational Geometry},
+ institution={MIT Press, Cambridge, MA},
+ year={1969}
+}
+%
+%-------------------------------------CONFERENCE-----------------------------
+%
+@CONFERENCE{Lionel-Jacques-Cecile:RBF,
+ author={Lionel Pierrefeu and Jacques Jay and Cecile Barat},
+ title={Auto-adjustable method for Gaussian width optimization on RBF neural network, Application to face authentication on a mono-chip system},
+ booktitle={IEEE Industrial Electronics, IECON 2006},
+ pages={3481-3485},
+ month={November},
+ year={2006}
+}
+%
+%-------------------------------------MISC-----------------------------
+%
+@MISC{UCI:Database,
+  author = "C Blake and C Merz",
+  title = "UCI Repository of machine learning databases",
+  note ="\texttt{http://archive.ics.uci.edu/ml/datasets.html}",
+  year = "1998"
+}
+%
+@MISC{Orr:RBF,
+  author = "M J Orr",
+  title = "Introduction to Radial Basis Functions Networks",
+  note = "\texttt{www.anc.ed.ac.uk/\~mjo/papers/intro.ps}",
+  month = "April",
+  year = "1996"
+}
+%
+%-------------------------------------BOOK-----------------------------
+%
+@BOOK{Haykin:NN,
+ author={Simon Haykin},
+ title={Neural Networks: A Comprehensive Fundation},
+ edition={$2^{nd}$},
+ publisher={Prentice Hall International, Inc.},
+ year={1999},
+}
+%
+%-------------------------------------MASTERSTHESIS-----------------------------
+%
+@MASTERSTHESIS{Simon:LA,
+ author={Natalio Simon},
+ title={Constructive Supervised Learning Algorithms for Artificial Neural Networks},
+ school={Delft University of Technology},
+ month={June},
+ year={1993}
+}
+@article{Sluimer2006a,
+abstract = {Current computed tomography (CT) technology allows for near isotropic, submillimeter resolution acquisition of the complete chest in a single breath hold. These thin-slice chest scans have become indispensable in thoracic radiology, but have also substantially increased the data load for radiologists. Automating the analysis of such data is, therefore, a necessity and this has created a rapidly developing research area in medical imaging. This paper presents a review of the literature on computer analysis of the lungs in CT scans and addresses segmentation of various pulmonary structures, registration of chest scans, and applications aimed at detection, classification and quantification of chest abnormalities. In addition, research trends and challenges are identified and directions for future research are discussed.},
+author = {Sluimer, Ingrid and Schilham, Arnold and Prokop, Mathias and {Van Ginneken}, Bram},
+doi = {10.1109/TMI.2005.862753},
+file = {:E$\backslash$:/My work/Thesis/References/CH1/Computer Analysis of Computed Tomography Scans of the Lung A Survey.pdf:pdf},
+isbn = {0278-0062},
+issn = {02780062},
+journal = {IEEE Transactions on Medical Imaging},
+keywords = {Airway disease,CT,Chest,Computer-aided diagnosis,Emphysema quantification,Interstitial lung disease,Literature review,Literature survey,Lung cancer,Nodule characterization,Nodule detection,Nodule size measurements,Pulmonary embolism,Registration},
+number = {4},
+pages = {385--405},
+pmid = {16608056},
+title = {{Computer analysis of computed tomography scans of the lung: A survey}},
+volume = {25},
+year = {2006}
+}
+@article{Sorensen2012,
+author = {Sorensen, L. and Nielsen, M. and {Pechin Lo} and Ashraf, H. and Pedersen, J. H. and de Bruijne, M.},
+doi = {10.1109/TMI.2011.2164931},
+file = {:E$\backslash$:/My work/Thesis/References/CH1/Texture-based analysis of copd A data-driven approach.pdf:pdf},
+issn = {0278-0062},
+journal = {IEEE Transactions on Medical Imaging},
+number = {1},
+pages = {70--78},
+title = {{Texture-Based Analysis of COPD: A Data-Driven Approach}},
+url = {http://ieeexplore.ieee.org/document/5989868/},
+volume = {31},
+year = {2012}
+}
+@article{Pu2011,
+abstract = {In three-dimensional medical imaging, segmentation of specific anatomy structure is often a preprocessing step for computer-aided detection/diagnosis (CAD) purposes, and its performance has a significant impact on diagnosis of diseases as well as objective quantitative assessment of therapeutic efficacy. However, the existence of various diseases, image noise or artifacts, and individual anatomical variety generally impose a challenge for accurate segmentation of specific structures. To address these problems, a shape analysis strategy termed "break-and-repair" is presented in this study to facilitate automated medical image segmentation. Similar to surface approximation using a limited number of control points, the basic idea is to remove problematic regions and then estimate a smooth and complete surface shape by representing the remaining regions with high fidelity as an implicit function. The innovation of this shape analysis strategy is the capability of solving challenging medical image segmentation problems in a unified framework, regardless of the variability of anatomical structures in question. In our implementation, principal curvature analysis is used to identify and remove the problematic regions and radial basis function (RBF) based implicit surface fitting is used to achieve a closed (or complete) surface boundary. The feasibility and performance of this strategy are demonstrated by applying it to automated segmentation of two completely different anatomical structures depicted on CT examinations, namely human lungs and pulmonary nodules. Our quantitative experiments on a large number of clinical CT examinations collected from different sources demonstrate the accuracy, robustness, and generality of the shape "break-and-repair" strategy in medical image segmentation.},
+author = {Pu, Jiantao and Paik, David S and Meng, Xin and Roos, Justus E and Rubin, Geoffrey D},
+doi = {10.1109/TVCG.2010.56},
+file = {:E$\backslash$:/My work/Thesis/References/CH1/Shape “Break-and-Repair” Strategy and Its Application to Automated Medical Image Segmentation.pdf:pdf},
+isbn = {1077-2626},
+issn = {1941-0506},
+journal = {IEEE transactions on visualization and computer graphics},
+keywords = {Algorithms,Computer Simulation,Diagnosis, Computer-Assisted,Diagnosis, Computer-Assisted: methods,Diagnostic Imaging,Diagnostic Imaging: methods,Humans,Image Interpretation, Computer-Assisted,Image Interpretation, Computer-Assisted: methods,Image Processing, Computer-Assisted,Image Processing, Computer-Assisted: methods,Imaging, Three-Dimensional,Imaging, Three-Dimensional: methods,Lung,Lung Neoplasms,Lung Neoplasms: diagnosis,Lung Neoplasms: radiography,Lung: radiography,Models, Biological,Pattern Recognition, Automated,Pattern Recognition, Automated: methods,Principal Component Analysis,Sensitivity and Specificity,Solitary Pulmonary Nodule,Solitary Pulmonary Nodule: diagnosis,Solitary Pulmonary Nodule: radiography,Subtraction Technique},
+number = {1},
+pages = {115--24},
+pmid = {21071791},
+title = {{Shape "break-and-repair" strategy and its application to automated medical image segmentation.}},
+url = {http://www.pubmedcentral.nih.gov/articlerender.fcgi?artid=3099140{\&}tool=pmcentrez{\&}rendertype=abstract},
+volume = {17},
+year = {2011}
+}
+@article{Ter-Pogossian1984,
+abstract = {The book is devoted to the fundamentals of this field. Its topic is the computational and mathematical procedures underlying the data collection, image recosntruction, and image display in ht epractice of computarized tomography. Point of implementation and application are carefully discussed and illustrated. The major emphasis of the book is on reconstruction methods.},
+author = {Ter-Pogossian, Michel M.},
+doi = {10.1118/1.595466},
+file = {:E$\backslash$:/My work/Thesis/References/CH1/Image Reconstruction from Projections – The Fundamentals of Computerized.pdf:pdf},
+isbn = {0123420504},
+issn = {00942405},
+journal = {Medical Physics},
+number = {1},
+pages = {90--90},
+title = {{{\textless}i{\textgreater}Image Reconstruction from Projections, The Fundamentals of Computerized Tomography{\textless}/i{\textgreater} by G. T. Herman}},
+url = {http://doi.wiley.com/10.1118/1.595466},
+volume = {11},
+year = {1984}
+}
+\end{filecontents*}
+
+\documentclass[oneside,12pt,a4paper]{report}
+
+% ---------------------- Core Packages (from VTU.cls & Thesis.tex) -------------
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{mathptmx}
+\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{amssymb,amsmath,amsthm,amscd}
+\usepackage{eucal}
+\usepackage{fancyhdr}
+\IfFileExists{footmisc.sty}{\usepackage[perpage]{footmisc}}{}
+\usepackage[square,sort,numbers,comma]{natbib}
+\usepackage{ifthen}
+\IfFileExists{nomencl.sty}{\usepackage[intoc]{nomencl}\makenomenclature}{}
+
+\usepackage{graphicx}
+\DeclareGraphicsExtensions{.png,.jpg,.pdf,.eps,.ps}
+\graphicspath{{./}{ThesisFigs/PNG/}{ThesisFigs/PDF/}{ThesisFigs/}}
+
+\usepackage[
+  pdfpagelayout=OneColumn,
+  bookmarks,
+  bookmarksopen=true,
+  bookmarksnumbered=true,
+  breaklinks=true,
+  linktocpage,
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=black,
+  citecolor=black,
+  anchorcolor=black,
+  hyperindex=true,
+  hyperfigures
+]{hyperref}
+
+\IfFileExists{placeins.sty}{\usepackage[section]{placeins}}{}
+\IfFileExists{multirow.sty}{\usepackage{multirow}}{}
+\usepackage{enumerate}
+\usepackage{rotating}
+\IfFileExists{lipsum.sty}{\usepackage{lipsum}}{}
+\usepackage{subfig}
+\IfFileExists{algorithm.sty}{\usepackage{algorithm}}{}
+\IfFileExists{algorithmic.sty}{\usepackage{algorithmic}}{}
+\usepackage{setspace}
+\usepackage{alltt}
+\IfFileExists{dashrule.sty}{\usepackage{dashrule}}{}
+\usepackage{pdfpages}
+\IfFileExists{wrapfig.sty}{\usepackage{wrapfig}}{}
+\IfFileExists{pgfplots.sty}{\usepackage{pgfplots}\pgfplotsset{compat=1.18}}{}
+\usepackage{caption}
+\usepackage{booktabs}
+\IfFileExists{comment.sty}{\usepackage{comment}}{}
+\IfFileExists{soul.sty}{\usepackage{soul}}{}
+\IfFileExists{adjustbox.sty}{\usepackage{adjustbox}}{}
+\usepackage{longtable}
+\usepackage{pdflscape}
+\usepackage{float}
+\usepackage{array}
+\IfFileExists{makecell.sty}{\usepackage{makecell}}{}
+\usepackage{tabularx}
+\IfFileExists{tikz.sty}{\usepackage{tikz}}{}
+\usepackage{eso-pic}
+\IfFileExists{titlesec.sty}{\usepackage{titlesec}}{}
+
+\newcommand\tab[1][1cm]{\hspace*{#1}}
+
+% ---------------------- Inlined VTU.cls Layout & Environments -----------------
+\makeatletter
+
+\newif\ifpdf
+\ifx\pdfoutput\undefined
+  \pdffalse
+\else
+  \ifnum\pdfoutput>0
+    \pdftrue
+  \else
+    \pdffalse
+  \fi
+\fi
+
+% A4 page dimensions
+\setlength{\paperheight}{297mm}
+\setlength{\paperwidth}{210mm}
+\setlength{\hoffset}{-0.25in}
+\setlength{\voffset}{-0.75in}
+\setlength{\evensidemargin}{0.5in}
+\setlength{\topmargin}{0mm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0.5in}
+\setlength{\textheight}{25.8826cm}
+\setlength{\textwidth}{6.25in}
+\setlength{\marginparsep}{0mm}
+\setlength{\marginparwidth}{0cm}
+\setlength{\footskip}{36pt}
+
+\pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{\MakeUppercase{\thechapter. #1 }}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhead{}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\newcommand{\submittedtext}{{A thesis submitted for the degree of}}
+\def\degreedate#1{\gdef\@degreedate{#1}}
+\def\degree#1{\gdef\@degree{#1}}
+\def\collegeordept#1{\gdef\@collegeordept{#1}}
+\def\university#1{\gdef\@university{#1}}
+\def\dept#1{\gdef\@dept{#1}}
+\def\crest#1{\gdef\@crest{#1}}
+
+\newenvironment{alwayssingle}{%
+  \@restonecolfalse\if@twocolumn\@restonecoltrue\onecolumn
+  \else\newpage\fi}{\if@restonecol\twocolumn\else\newpage\fi}
+
+\renewcommand{\maketitle}{%
+\begin{alwayssingle}
+  \renewcommand{\footnotesize}{\small}
+  \renewcommand{\footnoterule}{\relax}
+  \thispagestyle{empty}
+  \begin{center}
+    {{\submittedtext} \par}
+    {\includegraphics[width=1.2in,keepaspectratio]{VTU}} \par
+    { \Large {\bfseries {\@title}} \par}
+    \vspace*{1mm}
+    { {\@degree} \par}
+    {{\@author} \par}
+    \vspace*{1mm}
+    {{\@collegeordept} \par}
+    {{\@university} \par}
+    \vspace*{1mm}
+    \includegraphics[width=1.3in,keepaspectratio]{logo}
+    {{\@dept} \par}
+    {{\@degreedate}}
+  \end{center}
+\end{alwayssingle}}
+
+\newenvironment{dedication}{%
+  \begin{alwayssingle}
+  \thispagestyle{empty}
+  \begin{center}\vspace*{5.5cm}{\Huge\bfseries}\end{center}
+  \vspace{1.5cm}\begin{quote}\begin{center}}{%
+  \end{center}\end{quote}\end{alwayssingle}}
+
+\newenvironment{acknowledgements}{%
+  \begin{alwayssingle}\thispagestyle{plain}
+  \begin{center}{\bfseries\LARGE{ACKNOWLEDGMENTS}}\end{center}
+  \vspace{0.15in}\begin{quote}}{\end{quote}\end{alwayssingle}}
+
+\newenvironment{acknowledgementslong}{%
+  \begin{alwayssingle}\thispagestyle{plain}
+  \begin{center}{\LARGE\bfseries ACKNOWLEDGMENTS}\end{center}
+  \vspace{0.5cm}\begin{quote}}{\end{quote}\end{alwayssingle}}
+
+\newenvironment{abstracts}{%
+  \begin{alwayssingle}\thispagestyle{plain}
+  \begin{center}{\bfseries\LARGE{ABSTRACT}}\end{center}
+  \vspace{0.15in}\begin{quote}}{\end{quote}\end{alwayssingle}}
+
+\newenvironment{abstractslong}{%
+  \begin{alwayssingle}\thispagestyle{plain}
+  \begin{center}{\Large\bfseries Abstract}\end{center}
+  \vspace{0.5cm}\begin{quote}}{\end{quote}\end{alwayssingle}}
+
+\newenvironment{abstractseparate}{%
+  \begin{alwayssingle}\thispagestyle{plain}
+  \begin{center}
+    { \Large {\bfseries {\@title}} \par}
+    {{\large \vspace*{1ex} \@author} \par}
+    {\large \vspace*{1ex}
+      {{\@collegeordept} \par}
+      {{\@university} \par}
+      \vspace*{1ex}
+      {{\it \submittedtext} \par}
+      {\it {\@degree} \par}
+      \vspace*{2ex}
+      {\@degreedate}}
+  \end{center}}{\end{alwayssingle}}
+
+\newenvironment{romanpages}{%
+  \setcounter{page}{1}
+  \renewcommand{\thepage}{\roman{page}}}{%
+  \newpage\renewcommand{\thepage}{\arabic{page}}\setcounter{page}{1}}
+
+% ---------------------- Inlined watermark.sty ---------------------------------
+\AtBeginDocument{%
+  \let\WMK@begindvi\@begindvi
+  \def\@begindvi{\WMK@begindvi \WMK@insert
+    \global\let\WMK@begindvi\@begindvi
+    \gdef\@begindvi{\WMK@begindvi\WMK@insert}%
+  }%
+}
+\def\WMK@insert{\let\WMK@head\@thehead \def\@thehead{\WMK@hook\WMK@head}}
+\def\WMK@hook{%
+  \begin{picture}(0,0)\relax
+    \ifx\WMK@this\relax
+      \if@twoside
+        \ifodd\c@page\WMK@odd\else\WMK@even\fi
+      \else
+        \WMK@odd
+      \fi
+    \else
+      \WMK@this \global\let\WMK@this\relax
+    \fi
+  \end{picture}%
+}
+\newcommand{\watermark}[1]{\leftwatermark{#1}\rightwatermark{#1}}
+\newcommand{\leftwatermark}[1]{\long\gdef\WMK@even{#1}}
+\newcommand{\rightwatermark}[1]{\long\gdef\WMK@odd{#1}}
+\newcommand{\thiswatermark}[1]{\long\gdef\WMK@this{#1}}
+\watermark{}
+\let\WMK@this\relax
+\newif\ifWMK@savehead \WMK@saveheadfalse
+\newcommand{\thispageheading}[1]{%
+  \ifWMK@savehead \else
+    \global\WMK@saveheadtrue \global\let\WMK@savehook\WMK@hook
+  \fi
+  \long\gdef\WMK@hook{\WMK@savehook
+    \parbox[t]\textwidth{#1}\let\WMK@head\@empty
+    \global\WMK@saveheadfalse \global\let\WMK@hook\WMK@savehook
+  }%
+}
+
+\makeatother
+
+% ---------------------- Inlined MacroFile1.tex --------------------------------
+\newcommand{\PdfPsText}[2]{
+  \ifpdf
+     #1
+  \else
+     #2
+  \fi
+}
+
+\newcommand{\IncludeGraphicsH}[3]{
+  \PdfPsText{\includegraphics[height=#2]{#1}}{\includegraphics[bb = #3, height=#2]{#1}}
+}
+
+\newcommand{\IncludeGraphicsW}[3]{
+  \PdfPsText{\includegraphics[width=#2]{#1}}{\includegraphics[bb = #3, width=#2]{#1}}
+}
+
+\newcommand{\InsertFig}[3]{
+  \begin{figure}[!htbp]
+    \begin{center}
+      \leavevmode
+      #1
+      \caption{#2}
+      \label{#3}
+    \end{center}
+  \end{figure}
+}
+
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "~/Documents/LaTeX/CUEDThesisPSnPDF/thesis"
+%%% End:
+
+% ---------------------- Title Page Metadata -----------------------------------
+\providecolor{VTURed}{RGB}{183,6,7}
+\definecolor{TitleBlue}{RGB}{47,168,214}
+\definecolor{TitlePurple}{RGB}{102,0,153}
+\definecolor{DarkBlue}{RGB}{0,51,102}
+\colorlet{VTURed}{red!70!black}
+
+\renewcommand{\submittedtext}{%
+{\large\textbf{\textcolor{VTURed}{\Large \\VISVESVARAYA TECHNOLOGICAL UNIVERSITY}}}\\
+ "JNANA SANGAMA" Belagavi, Karnataka - 590 018, INDIA%
+}
+
+\title{%
+\normalfont
+{\small\textcolor{TitlePurple}{MINI PROJECT (BCS506) Report on}}\\[4mm]
+{\large\textbf{\textcolor{TitleBlue}{"Title Of Project"}}}%
+}
+
+\degree{
+\textcolor{DarkBlue}{
+Submitted in partial fulfillment of the requirements for the conferment of degree of
+}\\
+\textcolor{VTURed}{\textbf{{\large \\ BACHELOR OF ENGINEERING}}} \\
+\textcolor{VTURed}{in} \\
+\textcolor{VTURed}{{\large\textbf{COMPUTER SCIENCE \& ENGINEERING}}}
+}
+
+\author{Submitted by \\
+\begin{center}
+\begin{tabular}{ c c}
+  \textcolor{DarkBlue}{\textbf{NAME 1 }} & \textcolor{DarkBlue}{\textbf{USN Number}}\\
+  \textcolor{DarkBlue}{\textbf{NAME 2 }} & \textcolor{DarkBlue}{\textbf{USN Number}}\\
+  \textcolor{DarkBlue}{\textbf{NAME 3 }} & \textcolor{DarkBlue}{\textbf{USN Number}}\\
+  \textcolor{DarkBlue}{\textbf{NAME 4 }} & \textcolor{DarkBlue}{\textbf{USN Number}}\\
+\end{tabular}
+\end{center}
+%\vspace{2mm} % for 3 authors uncomment this line
+%\vspace{4mm} % for 2 authors uncomment this line
+%\vspace{6mm} % for 1 author uncomment this line
+}
+
+\collegeordept{
+\textcolor{VTURed}{\textbf{Under the Guidance of}}\\
+\textcolor{DarkBlue}{\textbf{Dr./ Prof.}}
+}
+
+\university{
+\textcolor{DarkBlue}{Assistant / Associate Professor, Department of CSE}\\
+}
+
+\dept{{\\DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING} \\
+\textcolor{VTURed}{\textbf {BMS INSTITUTE OF TECHNOLOGY AND MANAGEMENT}}\\
+  ( An autonomous institution under VTU)\\
+  \textcolor{TitlePurple} {\small{( Accredited By National Assessment \& Accreditation Council (NAAC))\\
+  ( Approved by AICTE, New Delhi \& Affiliated to Visvesvaraya Technological University,Belagavi)}}\\
+  Doddaballapura Main Road, Avalahalli, Yelahanka, Bengaluru-560119.
+}
+\degreedate{\textcolor{DarkBlue}{\textbf{2026-2027}}}
+
+% ---------------------- Thesis Formatting & Styles ----------------------------
+\hbadness=10000
+\hfuzz=50pt
+
+% List of Figures & Tables formatting
+\makeatletter
+\renewcommand*{\l@figure}{\@dottedtocline{1}{0em}{4.5em}}
+\renewcommand{\listoffigures}{%
+  \chapter*{\listfigurename}%
+  \@mkboth{\MakeUppercase\listfigurename}{\MakeUppercase\listfigurename}%
+  \noindent
+  \makebox[4.5em][l]{\textbf{Sl. No.}}%
+  \textbf{Caption}%
+  \hfill
+  \textbf{Pg. No.}\par
+  \vspace{0.5\baselineskip}%
+  \@starttoc{lof}%
+}
+\renewcommand*{\l@table}{\@dottedtocline{1}{0em}{4.5em}}
+\renewcommand{\listoftables}{%
+  \chapter*{\listtablename}%
+  \@mkboth{\MakeUppercase\listtablename}{\MakeUppercase\listtablename}%
+  \noindent
+  \makebox[4.5em][l]{\textbf{Sl. No.}}%
+  \textbf{Caption}%
+  \hfill
+  \textbf{Pg. No.}\par
+  \vspace{0.5\baselineskip}%
+  \@starttoc{lot}%
+}
+\makeatother
+
+\IfFileExists{titlesec.sty}{%
+\titleformat{\chapter}[display]
+  {\normalfont\Huge\bfseries}
+  {\raggedright Chapter \thechapter}
+  {0pt}
+  {\centering}
+\titlespacing*{\chapter}
+  {0pt}
+  {-20pt}
+  {15pt}
+}{}
+
+% Double page border for front-matter pages (pdflatex & lualatex compatible)
+\newcommand{\frontmatterpageborder}{%
+  \ifdefined\pdfliteral
+    \pdfliteral page{q 1.8 w 14.17 14.17 566.93 813.54 re S Q}%
+    \pdfliteral page{q 0.6 w 19.84 19.84 555.59 802.20 re S Q}%
+  \else
+    \pdfextension literal page{q 1.8 w 14.17 14.17 566.93 813.54 re S Q}%
+    \pdfextension literal page{q 0.6 w 19.84 19.84 555.59 802.20 re S Q}%
+  \fi
+}
+\newcommand{\startfrontmatterborders}{\AddToShipoutPictureFG{\frontmatterpageborder}}
+\newcommand{\stopfrontmatterborders}{\ClearShipoutPictureFG}
+
+\fancypagestyle{frontmatterstyle}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\raisebox{8mm}{\thepage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+\definecolor{headerbrown}{RGB}{139,69,19}
+\setlength{\headheight}{32pt}
+\setlength{\headsep}{18pt}
+
+\fancypagestyle{thesisstyle}{%
+  \fancyhf{}%
+  \fancyhead[L]{\parbox{\headwidth}{\raggedright\fontsize{9.5}{11}\selectfont\textbf{Project Title}}}%
+  \fancyfoot[L]{\normalsize Dept. of CSE, BMSITM}%
+  \fancyfoot[C]{\normalsize\thepage}%
+  \fancyfoot[R]{\normalsize 2026-2027}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \renewcommand{\headrule}{%
+    {\color{headerbrown}\hrule height 0.8pt width\headwidth\vskip2pt\hrule height 2.3pt width\headwidth\vskip-5.1pt}%
+  }%
+  \renewcommand{\footrule}{%
+    {\color{headerbrown}\hrule height 2.3pt width\headwidth\vskip2pt\hrule height 0.8pt width\headwidth\vskip4pt}%
+  }%
+}
+
+% ==============================================================================
+\begin{document}
+\hypersetup{pageanchor=false}
+\startfrontmatterborders
+
+\renewcommand\baselinestretch{1.2}
+\baselineskip=18pt plus1pt
+
+\pagenumbering{gobble}
+\maketitle
+\pagenumbering{gobble}
+
+% ---------------------- Certificate -------------------------------------------
+\clearpage
+\definecolor{VTURed}{RGB}{180,0,0}
+\definecolor{TitleBlue}{RGB}{47,168,214}
+\definecolor{DarkBlue}{RGB}{0,51,102}
+
+\begin{center}
+
+{\fontsize{18pt}{20pt}\selectfont
+\textcolor{DarkBlue}{\textbf{VISVESVARAYA TECHNOLOGICAL UNIVERSITY}}\\[-2pt]
+%\textcolor{DarkBlue}{\textbf{UNIVERSITY}}
+}
+
+{\fontsize{11pt}{13pt}\selectfont
+\textcolor{DarkBlue}{\textbf{Jnana Sangama, Belagavi-590018}}
+}
+
+\vspace{0.1cm}
+{\fontsize{14pt}{16pt}\selectfont
+\textcolor{VTURed}{\textbf{BMS} \textcolor{DarkBlue}{INSTITUTE OF TECHNOLOGY AND MANAGEMENT}}
+}
+%{\Large\textcolor{VTURed}{\textbf{BMS INSTITUTE OF TECHNOLOGY AND MANAGEMENT}}}\\
+%{\Large\textcolor{VTURed}{\textbf{MANAGEMENT}}}
+
+\vspace{0.05cm}
+
+\textcolor{DarkBlue}{\small (An Autonomous Institute under VTU)\\
+(Accredited By National Assessment \& Accreditation Council (NAAC))\\ 
+(Approved by AICTE, New Delhi \& Affiliated to Visvesvaraya Technological University,Belagavi)}\\
+\small Doddaballapura Main Road, Avalahalli, Yelahanka, Bengaluru, Karnataka, INDIA - 560 119
+
+\vspace{0.05cm}
+
+\includegraphics[width=1in]{ThesisFigs/logo}
+
+\end{center}
+
+
+
+\begin{center}
+{\Large\bfseries\textcolor{VTURed}{\LARGE{CERTIFICATE}}}
+\end{center}
+
+\vspace{0.15cm}
+
+\normalfont
+\noindent
+This is to certify that the project entitled
+\textcolor{TitleBlue}{\textbf{"Mini Project Title"}}
+is a bonafide work carried out by
+\textcolor{VTURed}{\textbf{Name 1(Roll Number)}, \textbf {Name 2(Roll Number)}, \textbf {Name 3(Roll Number)} \& \textbf{Name 4(Roll Number)}}
+in partial fulfillment for the award of
+\textcolor{DarkBlue}{\textbf{BACHELOR OF TECHNOLOGY}}
+in \\
+\textbf{COMPUTER SCIENCE AND ENGINEERING}
+of the
+\textbf{Visvesvaraya Technological University, Belagavi},
+during the year 2026--27. It is certified that all corrections/suggestions indicated for internal assessment have been incorporated in the report. The project report has been approved as it satisfies the academic requirements in respect to work for the B.Tech degree.
+
+\vspace{0.2cm}
+
+\begin{center}
+
+\begin{tabular}{>{\centering\arraybackslash}m{6cm}
+                @{\hspace{3cm}}
+                >{\centering\arraybackslash}m{6cm}}
+
+\rule{4cm}{0.4pt} &
+\rule{4cm}{0.4pt} \\[0.15cm]
+
+\textcolor{DarkBlue}{\textbf{Signature of the Guide}} &
+\textcolor{DarkBlue}{\textbf{Associate Head}}\\[0.05cm]
+
+\textcolor{VTURed}{\textbf{-Guide Name-}} & 
+\textcolor{VTURed}{\textbf{Dr. NARASIMHAMURTHY MS}}\\
+
+Assistant / Associate Professor, Dept. of CSE &
+Professor\\
+
+BMSITM, Bengaluru &
+Dept. of CSE, BMSITM \\
+
+\end{tabular}
+
+\end{center}
+
+
+\vspace{0.3cm}
+
+\begin{center}
+
+\begin{tabular}{>{\centering\arraybackslash}m{6cm}
+ @{\hspace{2cm}}
+                >{\centering\arraybackslash}m{6cm}}
+
+\rule{3.2cm}{0.4pt} &
+\rule{3.2cm}{0.4pt} \\[0.15cm]
+
+
+\textcolor{DarkBlue}{\textbf{HOD, CSE}} &
+\textcolor{DarkBlue}{\textbf{Principal}} \\[0.05cm]
+
+\textcolor{VTURed}{\textbf{Dept. of CSE, BMSITM}} &
+\textcolor{VTURed}{\textbf{Dr. SANJAY H A}} \\
+
+ &
+Professor \\
+ &
+BMSITM, Bengaluru \\
+
+\end{tabular}
+
+\end{center}
+
+\vspace{0.15cm}
+
+\begin{center}
+\textcolor{VTURed}{\underline{\textbf{External Viva-Voce}}}
+\end{center}
+
+\vspace{0.15cm}
+
+\noindent
+\textcolor{DarkBlue}{\textbf{Name of the Examiner}}
+\hfill
+\textcolor{DarkBlue}{\textbf{Signature with Date}}
+
+\vspace{0.35cm}
+
+\begin{tabular}{p{10cm}p{5cm}}
+
+1.\ \dotfill & \dotfill \\[0.5cm]
+
+2.\ \dotfill & \dotfill \\
+
+\end{tabular}
+
+% ---------------------- Vision & Mission --------------------------------------
+\clearpage
+\thispagestyle{empty}
+
+\begin{center}
+\begin{minipage}{0.92\textwidth}
+\small
+
+\vspace{0.25cm}
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{INSTITUTE VISION}}
+\end{center}
+
+To emerge as one of the finest technical institutions of higher learning,
+to develop engineering professionals who are technically competent,
+ethical and environment friendly for betterment of the society.
+
+\vspace{0.25cm}
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{INSTITUTE MISSION}}
+\end{center}
+
+Accomplish stimulating learning environment through high quality
+academic instruction, innovation and industry--institute interface.
+
+\vspace{0.25cm}
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{DEPARTMENT VISION}}
+\end{center}
+
+To be a centre of excellence in Computer Science and Engineering education and research, nurturing technically competent, ethically responsible, and socially conscious professionals to meet global challenges and drive sustainable innovation.
+
+\vspace{0.25cm}
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{DEPARTMENT MISSION}}
+\end{center}
+
+\textbf{M1.}
+To impart quality education in Computer Science and Engineering by integrating fundamental knowledge with emerging technologies and industry practices.
+
+\vspace{0.12cm}
+
+\textbf{M2.}
+To foster innovation, problem-solving, and research aptitude through a curriculum enriched with project-based learning, professional activities, and collaborative initiatives.
+
+\vspace{0.12cm}
+
+\textbf{M3.}
+To develop graduates with strong ethical values, leadership qualities, and a commitment to lifelong learning through co-curricular and extra curricular activities.
+
+\vspace{0.3cm}
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{PROGRAM EDUCATIONAL OBJECTIVES}}
+\end{center}
+
+\textbf{PEO 1 -- Professional Excellence:}
+Pursue successful careers in industry, academia, and entrepreneurship
+by applying the foundational knowledge of Information Science and
+Engineering with professional competence.
+
+\vspace{0.12cm}
+
+\textbf{PEO 2 -- Higher Education and Lifelong Learning:}
+Engage in higher studies, research, or professional development
+programs, demonstrating a commitment to lifelong learning in a
+rapidly evolving technological landscape.
+
+\vspace{0.12cm}
+
+\textbf{PEO 3 -- Ethics and Social Responsibility:}
+Exhibit ethical behaviour, effective communication, teamwork, and
+leadership qualities, with a strong sense of responsibility toward
+society and the environment.
+
+\vspace{0.25cm}
+
+
+
+\end{minipage}
+
+\end{center}
+
+
+
+
+
+
+%\newpage
+\thispagestyle{empty}
+
+\begin{center}
+\begin{minipage}{0.92\textwidth}
+\small
+
+\vspace{0.25cm}
+
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{PROGRAM SPECIFIC  OUTCOMES}}
+\end{center}
+
+\textbf{PSO 1 :}
+Apply theoretical foundations, Algorithmic principles and software engineering practices to develop efficient and scalable IT solutions.
+
+\vspace{0.12cm}
+
+\textbf{PSO 2:}
+Design effective systems by leveraging principles of computing and communication technologies.
+
+
+\vspace{0.25cm}
+
+\begin{center}
+{\large\bfseries\textcolor{cyan!70!blue}{PROGRAM OUTCOMES}}
+\end{center}
+\textbf{PO 1 :} Engineering Knowledge: Apply knowledge of mathematics, natural science, computing, engineering fundamentals and an engineering specialization as specified in WK1 to WK4 respectively to develop to the solution of complex engineering problems.\\
+\textbf{PO 2 :}Problem Analysis: Identify, formulate, review research literature and analyze complex engineering problems reaching substantiated conclusions with consideration for sustainable development. (WK1 to WK4) \\
+\textbf{PO 3 :} Design/Development of Solutions: Design creative solutions for complex engineering problems and design/develop systems/components/processes to meet identified needs with consideration for the public health and safety, whole-life cost, net zero carbon, culture, society and environment as required. (WK5) \\
+\textbf{PO 4 :} Conduct Investigations of Complex Problems: Conduct investigations of complex engineering problems using research-based knowledge including design of experiments, modelling, analysis \& interpretation of data to provide valid conclusions. (WK8). \\
+\textbf{PO 5 :} Engineering Tool Usage: Create, select and apply appropriate techniques, resources and modern engineering \& IT tools, including prediction and modelling recognizing their limitations to solve complex engineering problems. (WK2 and WK6) \\
+\textbf{PO 6 :} The Engineer and The World: Analyze and evaluate societal and environmental aspects while solving complex engineering problems for its impact on sustainability with reference to economy, health, safety, legal framework, culture and environment. (WK1, WK5, and WK7) \\
+\textbf{PO 7 :} Ethics: Apply ethical principles and commit to professional ethics, human values, diversity and inclusion; adhere to national \& international laws. (WK9)\\
+\textbf{PO 8 :} Individual and Collaborative Team work: Function effectively as an individual, and as a member or leader in diverse/multi-disciplinary teams. \\
+\textbf{PO 9 :} Communication: Communicate effectively and inclusively within the engineering community and society at large, such as being able to comprehend and write effective reports and design documentation, make effective presentations considering cultural, language, and learning differences \\
+\textbf{PO 10 :} Project Management and Finance: Apply knowledge and understanding of engineering management principles and economic decision-making and apply these to one’s own work, as a member and leader in a team, and to manage projects and in multidisciplinary environments.\\
+\textbf{PO 11 :}Life-Long Learning: Recognize the need for, and have the preparation and ability for i) independent and life-long learning ii) adaptability to new and emerging technologies and iii) critical thinking in the broadest context of technological change. (WK8)
+
+
+\end{minipage}
+
+\end{center}
+
+\hypersetup{pageanchor=true}
+\begin{romanpages}
+\pagestyle{frontmatterstyle}
+\makeatletter
+\let\ps@plain\ps@frontmatterstyle
+\makeatother
+
+% ---------------------- Acknowledgements --------------------------------------
+\clearpage
+\addcontentsline{toc}{chapter}{Acknowledgements}
+\begin{center}\vspace{1.5in}
+	\bfseries\LARGE{ACKNOWLEDGMENT} \\
+\end{center}\vspace{0.2in}
+%\begin{acknowledgements}   
+	   
+	   
+	  
+\normalsize{\begin{spacing}{1.5}
+% ------------------------------------------------------------------------
+\noindent{
+We sincerely thank the Almighty God for His countless blessings.
+We are grateful to everyone who contributed to this Mini project.\\
+
+We heartily thank \textbf{ Dr. Sanjay H A}, Principal, BMS Institute of Technology \&
+Management for his constant encouragement and inspiration in taking up this Project.\\ \\
+We heartily thank \textbf{ Dr. Surekha K B}, HoD, Dept. of Information Science and Engineering,
+BMS Institute of Technology \& Management for her constant encouragement and inspiration in taking up this project.\\ \\
+We heartily thank \textbf{ Dr. Satish Kumar T}, HoD, Dept. of Computer Science and Engineering,
+BMS Institute of Technology \& Management for his constant encouragement and inspiration in taking up this project.\\ \\
+We heartly thank \textbf{Dr. Narasimha Murthy M S}, Division Head, Department of Computer Science and Engineering, BMS Institute of Technology \& Management for his constant encouragement and inspiration in taking up this project work.\\ \\
+We gracefully thank our guide, \textbf{-GUIDE NAME-}, Assistant / Associate Professor,
+Department of Computer Science and Engineering, for his/ her encouragement and advice
+throughout the course of the Mini Project work.\\ 
+
+Special thanks to all the staff members of Computer Science Department for their help and
+kind co-operation.Lastly, we thank our parents and friends for their encouragement and support given to us in order to finish this precious work.
+\\
+}
+
+
+\vfill
+
+\begin{flushright}
+\textcolor{VTURed}{\textbf{Name 1(USN Number)}}\\
+\textcolor{VTURed}{\textbf{Name 2(USN Number)}}\\
+\textcolor{VTURed}{\textbf{Name 3(USN Number)}}\\
+\textcolor{VTURed}{\textbf{Name 4(USN Number)}}\\
+\end{flushright}
+
+
+
+
+\end{spacing}}
+
+% ---------------------- Declaration -------------------------------------------
+\clearpage
+\thispagestyle{plain}
+
+\begin{center}
+{\color{red}\textbf{\Large VISVESVARAYA TECHNOLOGICAL UNIVERSITY}}\\[0.15cm]
+\textcolor{DarkBlue}{\textbf{\large BMS INSTITUTE OF TECHNOLOGY AND MANAGEMENT}}\\[0.05cm]
+{\small (An Autonomous Institution affiliated to VTU, Belagavi)\\
+(Accredited By National Assessment \& Accreditation Council (NAAC))\\ 
+(Approved by AICTE, New Delhi \& Affiliated to Visvesvaraya Technological University,Belagavi)}\\
+
+\textcolor{VTURed}{\textbf{\normalsize DEPARTMENT OF COMPUTER SCIENCE \& ENGINEERING}}\\[0.05cm]
+{\small Doddaballapura Main Road, Avalahalli, Yelahanka, Bengaluru, Karnataka, INDIA - 560 119}
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{center}
+\includegraphics[width=2.5cm]{bmsitlogo.jpg}
+\end{center}
+
+%\vspace{0.45cm}
+
+\begin{center}
+\textbf{\Large\underline{DECLARATION}}
+\end{center}
+
+\vspace{0.35cm}
+
+\noindent
+
+We, hereby declare that the MINI PROJECT (BCS506)  entitled \textbf{``Mini Project Title''} has been carried out by us and submitted in partial fulfillment of the course requirements for the award of the degree of \textbf{Bachelor of Technology in Computer Science and Engineering of Visvesvaraya Technological University, Belagavi}, during the academic year \textbf{2026--27}. The matter embodied in this report has not been submitted to any other university or institution for the award of any other academic degree.
+
+
+
+\vspace{1.3cm}
+
+\begin{center}
+
+\begin{tabular}{cccc}
+
+\begin{minipage}{3.2cm}
+\centering
+\fbox{\parbox[c][3.7cm][c]{3.2cm}{\centering\small Student Photo}}\\[0.1cm]
+\textbf{Student 1 Name}\\
+USN: 1BY24CS001\\
+%BMSITM, Bengaluru\\[0.15cm]
+\vspace{1cm}
+\rule{2.5cm}{0.4pt}\\[-0.05cm]
+{\small Signature}
+\end{minipage}
+&
+\begin{minipage}{3.2cm}
+\centering
+\fbox{\parbox[c][3.7cm][c]{3.2cm}{\centering\small Student Photo}}\\[0.1cm]
+\textbf{Student 2 Name}\\
+USN: 1BY24CS002\\
+%BMSITM, Bengaluru\\[0.15cm]
+\vspace{1cm}
+\rule{2.5cm}{0.4pt}\\[-0.05cm]
+{\small Signature}
+\end{minipage}
+&
+\begin{minipage}{3.2cm}
+\centering
+\fbox{\parbox[c][3.7cm][c]{3.2cm}{\centering\small Student Photo}}\\[0.1cm]
+\textbf{Student 3 Name}\\
+USN: 1BY24CS003\\
+%BMSITM, Bengaluru\\[0.15cm]
+\vspace{1cm}
+\rule{2.5cm}{0.4pt}\\[-0.05cm]
+{\small Signature}
+\end{minipage}
+&
+\begin{minipage}{3.2cm}
+\centering
+\fbox{\parbox[c][3.7cm][c]{3.2cm}{\centering\small Student Photo}}\\[0.1cm]
+\textbf{Student 4 Name}\\
+USN: 1BY24CS004\\
+%BMSITM, Bengaluru\\[0.15cm]
+\vspace{1cm}
+\rule{2.5cm}{0.4pt}\\[-0.05cm]
+
+{\small Signature}
+\end{minipage}
+
+\end{tabular}
+
+\end{center}
+
+% ---------------------- Abstract ----------------------------------------------
+\clearpage
+\addcontentsline{toc}{chapter}{Abstract}
+\begin{center}\vspace{1.5in}
+\bfseries\LARGE{ABSTRACT} \\
+\end{center}\vspace{0.2in}
+%\begin{abstract}
+
+\normalsize{\begin{spacing}{1.5}
+% ----------------------------------------------------------------------
+\noindent
+
+
+
+Abstract
+
+
+
+
+\end{spacing}}
+	
+%\end{abstract}
+
+\clearpage
+\renewcommand{\contentsname}{\centering Table of Contents}
+\normalsize{\tableofcontents}
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\renewcommand{\listfigurename}{List of Figures}
+\normalsize\listoffigures
+
+\newpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\renewcommand{\listtablename}{List of Tables}
+\normalsize\listoftables
+
+\end{romanpages}
+\stopfrontmatterborders
+\pagenumbering{arabic}
+
+\setlength{\textheight}{24.9cm}
+
+\pagestyle{thesisstyle}
+\makeatletter
+\let\ps@plain\ps@thesisstyle
+\makeatother
+
+% ---------------------- Chapter 1 ---------------------------------------------
+\clearpage
+\chapter{Introduction}\thispagestyle{thesisstyle} %chapter head
+
+% \graphicspath{{Chapter1/figures/}} (merged into preamble)
+{\setstretch{1.5}}
+%--------------------------------------------------------------------------------------
+Chapter 1 Contents\\
+
+INTRODUCTION \\
+1.1 Background \\
+1.2 Overview \\
+1.3 Motivation \\
+1.4 Problem Statement \\
+1.5 Overall Objective of the Project \\
+1.6 Summary \\
+1.7 Organization of Report .\\
+
+% ---------------------- Chapter 2 ---------------------------------------------
+\clearpage
+\chapter{Literature Review}\thispagestyle{thesisstyle} %chapter head
+% \graphicspath{{Chapter2/figures/}} (merged into preamble)
+{ \setstretch{1.5}
+%--------------------------------------------------------------------------------------
+
+
+
+
+Chapter 2 Contents\\
+
+
+2.1 Review of Existing Work \\
+2.2 Comparative Analysis of Existing Systems \\
+2.3 Research Gap Analysis \\
+2.4 Specific Objective of the project after gap analysis (Max 3-4) \\
+2.5 Proposed Solution in one paragraph \\
+2.6 Summary .\\
+
+
+%--------------------------------------------------------------------------------------
+}
+
+% ---------------------- Chapter 3 ---------------------------------------------
+\clearpage
+\chapter{Proposed Methodology/ System Design} %chapter head
+% \graphicspath{{Chapter3/figures/}} (merged into preamble)
+{\setstretch{1.5}
+%--------------------------------------------------------------------------------------
+
+
+Proposed Methodology/ System Design \\
+3.1 Database Design \\
+3.2 Data Flow Diagram (0,1)\\
+3.3 Use Case Diagram \\
+3.4 Activity Diagram \\
+3.5 Sequence Diagram/Transition Diagram\\
+
+
+
+
+}
+
+% ---------------------- Chapter 4 ---------------------------------------------
+\clearpage
+\chapter{Implementation and Experimental Setup}\thispagestyle{thesisstyle} %chapter head
+% \graphicspath{{Chapter6/}} (merged into preamble)
+{\setstretch{1.5}
+
+Chapter 4 Contents\\
+4.1 Test Cases\\
+4.2 Data Set\\
+
+(Detailed explanation of Experimental Setup)\\
+(Description of Usage for all the above)
+}
+
+% ---------------------- Chapter 5 ---------------------------------------------
+\clearpage
+\chapter{Results, Analysis and Discussion}\thispagestyle{thesisstyle} %chapter head
+% \graphicspath{{Chapter5/}} (merged into preamble)
+{\setstretch{1.5}
+	
+Chapter 5 Contents\\
+Include graphs, charts and tables with detailed description of the results.
+(Detailed analysis of results and comparision with the results of existing system)
+
+}
+
+% ---------------------- Chapter 6 ---------------------------------------------
+\clearpage
+\chapter{Conclusion and Future Scope}\thispagestyle{thesisstyle} %chapter head
+% \graphicspath{{Chapter6/}} (merged into preamble)
+{\setstretch{1.5}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%--------------------------------------------------------------------------------------
+}
+
+% ---------------------- References --------------------------------------------
+\clearpage
+\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{IEEEtran}
+%\chapter*{References}
+%\addcontentsline{toc}{chapter}{References}
+
+\begin{thebibliography}{99}
+
+References
+
+
+
+% sample reference \bibitem{b1}
+%Q.~Wang and W.~Abdelrahman,
+%``High-precision AI-enabled flood prediction integrating local sensor
+%data and 3rd party weather forecast,''
+%\textit{Sensors}, vol.~23, no.~6, p.~3065, Mar.~2023.
+
+\end{thebibliography}
+% To use the embedded references.bib with BibTeX instead of the manual
+% thebibliography above, comment out the thebibliography block and uncomment:
+% \bibliography{references}
+
+% ---------------------- Appendix A --------------------------------------------
+\clearpage
+\chapter*{}                  % Creates the chapter without displaying the title
+\addcontentsline{toc}{chapter}{APPENDIX A - Abbreviations}
+
+% Left-aligned APPENDIX A
+\noindent{\Huge\bfseries APPENDIX A}
+
+ABBREVATIONS
+
+% ---------------------- Appendix C --------------------------------------------
+\clearpage
+\chapter*{}                  % Creates the chapter without displaying the title
+\addcontentsline{toc}{chapter}{APPENDIX B - Sustainable Development Goal Addressed}
+
+% Left-aligned APPENDIX A
+\noindent{\Huge\bfseries APPENDIX C}
+
+Sustainable Development Goal Addressed
+
+% ---------------------- Appendix D --------------------------------------------
+\clearpage
+\chapter*{}                  % Creates the chapter without displaying the title
+\addcontentsline{toc}{chapter}{APPENDIX C - Research Publications/Patent}
+
+% Left-aligned APPENDIX A
+\noindent{\Huge\bfseries APPENDIX D}
+
+Research Publications/Patent
+
+% ---------------------- Appendix E --------------------------------------------
+\clearpage
+\chapter*{}                  % Creates the chapter without displaying the title
+\addcontentsline{toc}{chapter}{APPENDIX D - Plagiarism Report (Similarity Report and AI Detection)}
+
+% Left-aligned APPENDIX A
+\noindent{\Huge\bfseries APPENDIX E}
+
+Plagiarism Report (Similarity Report and AI Detection)
+
+\end{document}

@@ -27,8 +27,9 @@ def _available_langs(requested: str) -> str:
     return "+".join(langs) or "eng"
 
 
-def _run_tesseract(gray: np.ndarray, langs: str, page: int = 1) -> list[OcrLine]:
-    d = pytesseract.image_to_data(gray, lang=langs, config="--psm 3", output_type=Output.DICT)
+def _run_tesseract(gray: np.ndarray, langs: str, page: int = 1, psm: int = 3) -> list[OcrLine]:
+    cfg = f"--psm {psm} --dpi {settings.ocr_image_dpi}"
+    d = pytesseract.image_to_data(gray, lang=langs, config=cfg, output_type=Output.DICT)
     groups: dict[tuple, list[int]] = {}
     for i, txt in enumerate(d["text"]):
         if txt.strip() and float(d["conf"][i]) >= 0:
@@ -46,15 +47,20 @@ def _run_tesseract(gray: np.ndarray, langs: str, page: int = 1) -> list[OcrLine]
     return lines
 
 
-def tesseract_lines(gray: np.ndarray, page: int = 1, langs: str | None = None) -> list[OcrLine]:
-    """Run Tesseract with automatic best-script selection to avoid cross-script hallucinations
-    (e.g. Kannada glyphs appearing on Hindi/English deeds when eng+kan+hin are combined)."""
-    resolved = _available_langs(langs or settings.ocr_langs)
+def _ocr_quality(lines: list[OcrLine]) -> float:
+    """Combined quality score rewarding both high confidence and recovered word volume."""
+    if not lines:
+        return 0.0
+    words = sum(len(l.text.split()) for l in lines)
+    avg_conf = sum(l.conf for l in lines) / len(lines)
+    return avg_conf * (words ** 0.35)
+
+
+def _best_script_lines(gray: np.ndarray, resolved: str, page: int) -> list[OcrLine]:
     parts = resolved.split("+")
     indic = [p for p in parts if p != "eng"]
     if len(indic) <= 1:
         return _run_tesseract(gray, resolved, page)
-    # Try eng+<script> per configured Indic script and pick the highest-confidence result
     best_lines: list[OcrLine] = []
     best_score = -1.0
     for script in indic:
@@ -62,11 +68,68 @@ def tesseract_lines(gray: np.ndarray, page: int = 1, langs: str | None = None) -
         cand = _run_tesseract(gray, combo, page)
         if not cand:
             continue
-        avg_conf = sum(l.conf for l in cand) / len(cand)
-        if avg_conf > best_score:
-            best_score = avg_conf
+        score = _ocr_quality(cand)
+        if score > best_score:
+            best_score = score
             best_lines = cand
     return best_lines or _run_tesseract(gray, resolved, page)
+
+
+def _header_strip_lines(gray: np.ndarray, resolved: str, page: int) -> list[OcrLine]:
+    """Upscale and OCR the top header strip of wide ledgers / archival registers where
+    full-page segmentation often misses small title/taluk/district/year lines."""
+    import cv2
+
+    h, w = gray.shape[:2]
+    band_h = max(60, int(h * 0.16))
+    strip = gray[:band_h, :]
+    scale = 2.5 if w < 2200 else 1.5
+    up = cv2.resize(strip, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+    up = clahe.apply(up)
+
+    out: list[OcrLine] = []
+    uh, uw = up.shape[:2]
+    halves = [(0, uw // 2), (uw // 2, uw)] if w > int(h * 1.45) else [(0, uw)]
+    for x_off, x_end in halves:
+        crop = up[:, x_off:x_end]
+        langs_to_try = ["eng+kan"] if "kan" in resolved else [resolved]
+        for lg in langs_to_try:
+            for ln in _run_tesseract(crop, lg, page=page, psm=6):
+                if len(ln.text.strip()) < 2:
+                    continue
+                bx, by, bw, bh = ln.bbox
+                mapped = [int((bx + x_off) / scale), int(by / scale), int(bw / scale), int(bh / scale)]
+                out.append(OcrLine(ln.text, ln.conf, mapped, page))
+    return out
+
+
+def tesseract_lines(gray: np.ndarray, page: int = 1, langs: str | None = None) -> list[OcrLine]:
+    """Run Tesseract with 300 DPI normalization, best-script selection, Paperless-ngx
+    two-pass background-cleaning fallback, and wide-ledger header-strip recovery."""
+    from .preprocess import clean_for_ocr
+
+    resolved = _available_langs(langs or settings.ocr_langs)
+    pass1 = _best_script_lines(gray, resolved, page)
+    avg1 = (sum(l.conf for l in pass1) / len(pass1)) if pass1 else 0.0
+
+    best = pass1
+    if settings.ocr_clean and avg1 < 0.72:
+        cleaned = clean_for_ocr(gray)
+        pass2 = _best_script_lines(cleaned, resolved, page)
+        if _ocr_quality(pass2) > _ocr_quality(pass1):
+            best = pass2
+
+    h, w = gray.shape[:2]
+    avg_best = (sum(l.conf for l in best) / len(best)) if best else 0.0
+    if w > int(h * 1.35) or avg_best < 0.65 or len(best) < 8:
+        existing = {l.text.strip().lower() for l in best}
+        for hl in _header_strip_lines(gray, resolved, page):
+            if hl.text.strip().lower() not in existing:
+                best.append(hl)
+                existing.add(hl.text.strip().lower())
+        best.sort(key=lambda l: (l.bbox[1], l.bbox[0]))
+    return best
 
 
 @lru_cache(maxsize=1)

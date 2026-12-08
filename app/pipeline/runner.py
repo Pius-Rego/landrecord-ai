@@ -11,10 +11,10 @@ from .. import audit
 from ..config import settings
 from ..db import Document, Field, Issue, SessionLocal, utcnow
 from .confidence import field_confidence
-from .extract import Extracted, clean_value, extract_fields
-from .llm import LLM_CONFIDENCE, llm_extract
+from .extract import Extracted, clean_value, detect_document_type, extract_fields
+from .llm import LLM_CONFIDENCE, has_vision_llm, llm_extract
 from .ocr import OcrLine, ocr_image
-from .preprocess import preprocess
+from .preprocess import load_image_upright, preprocess
 from .schema import field_def, load_schema
 from .validate import apply_gazetteer, format_ok, validate
 
@@ -40,11 +40,7 @@ def _load_pages(path: Path) -> list[tuple[np.ndarray, list[OcrLine] | None]]:
                                 lines.append(OcrLine(txt, 0.98, [x0, y0, x1 - x0, y1 - y0], n))
                 pages.append((img, lines))
         return pages
-    img = cv2.imread(str(path))
-    if img is None:
-        from PIL import Image  # TIFF etc.
-        img = cv2.cvtColor(np.array(Image.open(path).convert("RGB")), cv2.COLOR_RGB2BGR)
-    return [(img, None)]
+    return [(load_image_upright(path), None)]
 
 
 def process_document(doc_id: int) -> None:
@@ -69,15 +65,35 @@ def process_document(doc_id: int) -> None:
         doc.pages = max(l.page for l in all_lines) if all_lines else 1
         doc.raw_text = "\n".join(l.text for l in all_lines)
         doc.ocr_confidence = round(sum(l.conf for l in all_lines) / len(all_lines), 3) if all_lines else 0.0
+        detected_type = detect_document_type(doc.raw_text)
+        if not doc.document_type or doc.document_type == "auto" or (doc.document_type == "rtc" and detected_type != "rtc"):
+            doc.document_type = detected_type
 
         found = extract_fields(all_lines)
 
-        # Optional LLM fallback: fill missing fields only (never overwrites rule-based results)
+        # Optional Vision-LLM fallback (Gemini AI Studio / Vertex Express / Claude):
+        # Send the original high-res image (not degraded grayscale preview) so faint handwriting is legible.
         missing = [f["key"] for f in load_schema() if f["key"] not in found]
-        if missing and settings.anthropic_api_key and preview_bytes:
-            for k, v in llm_extract(preview_bytes).items():
-                if k in missing:
-                    found[k] = Extracted(k, clean_value(field_def(k), v), v, LLM_CONFIDENCE, 0.8, None, "llm")
+        low_conf_keys = {k for k, e in found.items() if e.ocr_conf < 0.72}
+        if (missing or low_conf_keys or doc.ocr_confidence < 0.75) and has_vision_llm():
+            src_path = Path(doc.stored_path)
+            ext = src_path.suffix.lower()
+            if ext in (".png", ".jpg", ".jpeg") and src_path.exists():
+                llm_bytes = src_path.read_bytes()
+                llm_mime = "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
+            else:
+                llm_bytes, llm_mime = preview_bytes, "image/png"
+            llm_res = llm_extract(llm_bytes, mime_type=llm_mime)
+            if llm_res.get("document_type") in ("rtc", "sale_deed", "registration_agreement", "historical_register"):
+                doc.document_type = llm_res["document_type"]
+            for k, v in llm_res.items():
+                fdef = field_def(k)
+                if not fdef:
+                    continue
+                if k in missing or k in low_conf_keys:
+                    cleaned_v = clean_value(fdef, v)
+                    if cleaned_v:
+                        found[k] = Extracted(k, cleaned_v, v, LLM_CONFIDENCE, 0.9, None, "llm")
 
         values = {k: e.value for k, e in found.items()}
         fixes = apply_gazetteer(db, values)
@@ -99,7 +115,7 @@ def process_document(doc_id: int) -> None:
             db.add(Field(document_id=doc.id, key=e.key, value=e.value, original_value=e.value,
                          confidence=conf, source=e.source, uncertain=conf < settings.review_threshold,
                          bbox=e.bbox))
-        issues = validate(db, values, doc.state or settings.default_state, doc.id)
+        issues = validate(db, values, doc.state or settings.default_state, doc.id, doc_type=doc.document_type or "rtc")
         for i in issues:
             db.add(Issue(document_id=doc.id, **i))
 
@@ -113,8 +129,8 @@ def process_document(doc_id: int) -> None:
         doc.processed_at = utcnow()
         db.commit()
         audit.log(db, "system", "processed", "document", doc.id,
-                  {"status": doc.status, "fields": len(found), "issues": len(issues),
-                   "ocr_conf": doc.ocr_confidence, "processing_ms": doc.processing_ms})
+                  {"status": doc.status, "document_type": doc.document_type, "fields": len(found),
+                   "issues": len(issues), "ocr_conf": doc.ocr_confidence, "processing_ms": doc.processing_ms})
     except Exception as exc:
         db.rollback()
         doc = db.get(Document, doc_id)

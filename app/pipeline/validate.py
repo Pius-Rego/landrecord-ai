@@ -40,20 +40,61 @@ def format_ok(fdef: dict, value: str) -> bool:
     return True
 
 
-def validate(db: Session, values: dict[str, str], state: str, doc_id: int | None = None) -> list[dict]:
+def validate(db: Session, values: dict[str, str], state: str, doc_id: int | None = None,
+             doc_type: str = "rtc") -> list[dict]:
     rules = load_rules(state)
     issues: list[dict] = []
 
     def add(key, rule, sev, msg):
         issues.append({"field_key": key, "rule": rule, "severity": sev, "message": msg})
 
+    is_deed = doc_type in ("sale_deed", "registration_agreement")
+    is_hist = doc_type == "historical_register"
     for f in load_schema():
-        v = values.get(f["key"], "")
+        k = f["key"]
+        v = values.get(k, "")
         if f.get("required") and not v:
-            add(f["key"], "required", rules.get("required_severity", "error"), f"{f['title']} is missing")
+            # On historical archival ledgers, cursive handwritten body cells often need higher-res crops
+            # or Vision AI; emit actionable warnings rather than generic blocking errors.
+            if is_hist:
+                add(k, "archival_handwriting", "warn",
+                    f"{f['title']} was not legible from the low-resolution archival ledger (upload zoomed crop or enable Vision AI)")
+                continue
+            # On sale deeds / registration agreements, registration_number can stand in for survey_number
+            # and sub_registrar_office can stand in for tehsil (emitting a warning rather than blocking error).
+            if is_deed and k == "survey_number" and values.get("registration_number"):
+                add(k, "recommended", "warn", "Survey number is not listed on this deed (verify against RTC)")
+                continue
+            if is_deed and k == "tehsil" and values.get("sub_registrar_office"):
+                add(k, "recommended", "warn", "Tehsil / Taluk is not explicitly listed (Sub-Registrar office recorded)")
+                continue
+            add(k, "required", rules.get("required_severity", "error"), f"{f['title']} is missing")
             continue
         if v and not format_ok(f, v):
-            add(f["key"], "format", "error" if f["type"] != "text" else "warn", f"{f['title']} '{v}' has an invalid format")
+            add(k, "format", "error" if f["type"] != "text" else "warn", f"{f['title']} '{v}' has an invalid format")
+
+    if is_hist:
+        add("", "archival_guidance", "warn",
+            "Historical handwritten land register detected — verify cursive Kannada table cells against a zoomed-in crop or configure GEMINI_API_KEY / ANTHROPIC_API_KEY for Vision AI transcription.")
+
+    if doc_type == "sale_deed":
+        for k, label in (
+            ("seller_name", "Seller / Vendor name"),
+            ("buyer_name", "Buyer / Vendee name"),
+            ("consideration_amount", "Sale consideration amount"),
+            ("registration_number", "Registration / Document number"),
+            ("registration_date", "Registration / Execution date"),
+        ):
+            if not values.get(k):
+                add(k, "deed_recommended", "warn", f"{label} is not recorded on this Sale Deed")
+    elif doc_type == "registration_agreement":
+        for k, label in (
+            ("registration_number", "Registration / Document number"),
+            ("registration_date", "Registration / Execution date"),
+            ("sub_registrar_office", "Sub-Registrar office"),
+        ):
+            if not values.get(k):
+                add(k, "agreement_recommended", "warn", f"{label} is not recorded on this Registration Agreement")
 
     for key in rules.get("dates_not_future", []):
         v = values.get(key, "")
@@ -83,7 +124,50 @@ def validate(db: Session, values: dict[str, str], state: str, doc_id: int | None
     return issues
 
 
+def suggest_corrections(db: Session, values: dict[str, str], state: str) -> dict[str, list[dict]]:
+    """Generate non-destructive post-hoc OCR correction suggestions (Lyu et al., 2021; Veerendernath et al., 2025).
+    Never silently mutates owner names or survey numbers; lets reviewers confirm suggestions."""
+    rules = load_rules(state)
+    suggestions: dict[str, list[dict]] = {}
+
+    def add_sug(key: str, suggested: str, reason: str):
+        if suggested and suggested != values.get(key):
+            suggestions.setdefault(key, []).append({"value": suggested, "reason": reason})
+
+    # 1. State enum suggestions (e.g., canonical Karnataka district spelling)
+    for key, allowed in (rules.get("enums") or {}).items():
+        v = (values.get(key) or "").strip()
+        if v and v not in allowed:
+            m = process.extractOne(v, allowed, scorer=fuzz.WRatio, score_cutoff=72)
+            if m:
+                add_sug(key, m[0], f"Closest official {state.title()} {key} ({int(m[1])}% match)")
+
+    # 2. Learned gazetteer suggestions for village / taluk / district
+    for f in load_schema():
+        if not f.get("gazetteer"):
+            continue
+        k = f["key"]
+        v = (values.get(k) or "").strip()
+        if not v:
+            continue
+        known = [r.value for r in db.query(LearnedValue).filter(LearnedValue.key == k).all()]
+        if known and v not in known:
+            m = process.extractOne(v, known, scorer=fuzz.WRatio, score_cutoff=78)
+            if m:
+                add_sug(k, m[0], f"Previously approved {k} in gazetteer ({int(m[1])}% match)")
+
+    # 3. Plot area OCR punctuation suggestion (e.g. "26:5856 Cents" -> "26.5856 Cents")
+    area_v = (values.get("plot_area") or "").strip()
+    if area_v and re.search(r"\d[:;]\d", area_v):
+        fixed = re.sub(r"(\d)[:;](\d)", r"\1.\2", area_v)
+        add_sug("plot_area", fixed, "Normalized OCR colon/semicolon inside decimal area")
+
+    return suggestions
+
+
 def find_duplicates(db: Session, values: dict[str, str], doc_id: int | None) -> list[dict]:
+    """Detect duplicate parcels and escalate owner-name conflicts for official dispute routing
+    (Ramakumar & Ramesh, 2023)."""
     sy, village = values.get("survey_number"), values.get("village")
     if not sy or not village:
         return []
@@ -96,7 +180,18 @@ def find_duplicates(db: Session, values: dict[str, str], doc_id: int | None) -> 
         other = {f.key: f.value for f in doc.fields}
         if fuzz.WRatio(other.get("village", ""), village) >= 90:
             same_owner = fuzz.WRatio(other.get("owner_name", ""), values.get("owner_name", "")) >= 85
-            msg = f"Possible duplicate of document #{doc.id} (same survey number and village" + \
-                  (", same owner)" if same_owner else ", different owner - check for conflict)")
-            out.append({"field_key": "survey_number", "rule": "duplicate", "severity": "warn", "message": msg})
+            if same_owner:
+                out.append({
+                    "field_key": "survey_number", "rule": "duplicate", "severity": "warn",
+                    "message": f"Possible duplicate of document #{doc.id} (same survey number, village, and owner)",
+                })
+            else:
+                out.append({
+                    "field_key": "owner_name", "rule": "ownership_conflict", "severity": "error",
+                    "message": (
+                        f"Ownership conflict with document #{doc.id} (same survey '{sy}' & village '{village}', "
+                        f"different owner '{other.get('owner_name', '')}' vs '{values.get('owner_name', '')}') "
+                        "— route to revenue officer before approval"
+                    ),
+                })
     return out

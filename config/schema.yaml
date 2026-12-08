@@ -6,7 +6,7 @@ fields:
     type: text
     required: true
     labels:
-      en: ["Name of Owner", "Owner Name", "Purchaser's Name", "Purchaser Name", "Purchaser", "Sold to", "Owner", "Khatedar", "Cultivator", "Buyer", "Executant"]
+      en: ["Name of Owner", "Owner Name", "Owner", "Khatedar", "Cultivator"]
       hi: ["मालिक का नाम", "खातेदार", "भूमि स्वामी"]
       kn: ["ಮಾಲೀಕರ ಹೆಸರು", "ಖಾತೆದಾರರ ಹೆಸರು", "ಕಬ್ಬೆ ಅಥವಾ ಸ್ವಾಧೀನದಾರನ ಹೆಸರು", "ಸ್ವಾಧೀನದಾರನ ಹೆಸರು", "ವ್ಯವಸಾಯಗಾರನ ಹೆಸರು", "ಮಾಲೀಕ"]
   - key: survey_number
@@ -111,6 +111,76 @@ fields:
     title: Registration date
     type: date
     labels:
-      en: ["Registration Date", "Date of Registration", "Reg Date", "Dated", "Date of Execution"]
+      en: ["Registration Date", "Date of Registration", "Reg Date", "Dated", "Date of Execution", "Executed on"]
       hi: ["पंजीकरण दिनांक", "दिनांक"]
       kn: ["ನೋಂದಣಿ ದಿನಾಂಕ"]
+  - key: seller_name
+    title: Seller / Vendor / Executant
+    type: text
+    labels:
+      en: ["Seller Name", "Seller", "Vendor Name", "Vendor", "Executant", "Transferor", "Donor", "Lessor", "First Party"]
+      hi: ["विक्रेता", "विक्रेता का नाम", "प्रथम पक्ष"]
+      kn: ["ಮಾರಾಟಗಾರರು", "ಮಾರಾಟಗಾರರ ಹೆಸರು", "ಬರೆದುಕೊಟ್ಟವರು", "ದಾನಿಗಳು"]
+  - key: buyer_name
+    title: Buyer / Vendee / Claimant
+    type: text
+    labels:
+      en: ["Buyer Name", "Buyer", "Vendee Name", "Vendee", "Purchaser's Name", "Purchaser Name", "Purchaser", "Claimant", "Transferee", "Donee", "Lessee", "Second Party", "Sold to"]
+      hi: ["क्रेता", "क्रेता का नाम", "द्वितीय पक्ष"]
+      kn: ["ಖರೀದಿದಾರರು", "ಖರೀದಿದಾರರ ಹೆಸರು", "ಬರೆಸಿಕೊಂಡವರು", "ದಾನ ಪಡೆದವರು"]
+  - key: consideration_amount
+    title: Consideration / Sale value
+    type: text
+    labels:
+      en: ["Sale Consideration", "Consideration Amount", "Total Set Forth Value", "Total Consideration", "Market Value", "Value of Property", "Consideration"]
+      hi: ["प्रतिफल राशि", "कुल मूल्य", "बिक्री मूल्य"]
+      kn: ["ಮಾರಾಟದ ಬೆಲೆ", "ಕ್ರಯದ ಮೊತ್ತ", "ಮಾರುಕಟ್ಟೆ ಮೌಲ್ಯ"]
+  - key: stamp_duty
+    title: Stamp duty
+    type: text
+    labels:
+      en: ["Stamp Duty", "Value of Stamp Paper", "Stamp Paper Value", "Stamp Duty Paid"]
+      hi: ["स्टाम्प शुल्क", "मुद्रांक शुल्क"]
+      kn: ["ಮುದ್ರಾಂಕ ಶುಲ್ಕ", "ಸ್ಟಾಂಪ್ ಶುಲ್ಕ"]
+  - key: sub_registrar_office
+    title: Sub-Registrar office
+    type: text
+    labels:
+      en: ["Sub-Registrar Office", "Office of the Sub-Registrar", "Sub-Registrar", "Sub Registrar", "Joint Sub-Registrar", "SRO"]
+      hi: ["उप-निबंधक कार्यालय", "सब रजिस्ट्रार"]
+      kn: ["ಉಪ-ನೋಂದಣಾಧಿಕಾರಿ ಕಚೇರಿ", "ಉಪ ನೋಂದಣಾಧಿಕಾರಿ"]
+  - key: book_volume_number
+    title: Book / Volume No.
+    type: text
+    labels:
+      en: ["Book No", "Book Number", "Volume No", "CD No"]
+      hi: ["बही संख्या", "जिल्द संख्या"]
+      kn: ["ಪುಸ್ತಕ ಸಂಖ್ಯೆ", "ಸಂಪುಟ ಸಂಖ್ಯೆ"]
+  - key: witness_names
+    title: Witnesses
+    type: text
+    labels:
+      en: ["Witnesses", "Witness", "Identified by Witness"]
+      hi: ["साक्षी", "गवाह"]
+      kn: ["ಸಾಕ್ಷಿದಾರರು", "ಸಾಕ್ಷಿ"]
+  - key: property_boundaries
+    title: Property boundaries / Schedule
+    type: text
+    labels:
+      en: ["Boundaries", "Bounded By", "Schedule of Property", "Property Boundaries"]
+      hi: ["चतुःसीमा", "सीमाएं"]
+      kn: ["ಚಕ್ಕುಬಂದಿ", "ಗಡಿಗಳು"]
+  - key: form_type
+    title: Form / Register type
+    type: text
+    labels:
+      en: ["Form Type", "Form No", "Register Type", "Document Title"]
+      hi: ["प्रपत्र संख्या"]
+      kn: []
+  - key: record_year
+    title: Record year / Period
+    type: text
+    labels:
+      en: ["Year", "Record Year", "Period", "During"]
+      hi: ["वर्ष", "साल", "सन"]
+      kn: ["ಸನೆ", "ಇಸವಿ", "ವರ್ಷ"]
